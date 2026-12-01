@@ -8132,6 +8132,31 @@
      "visible": false
     }
    ]
+  },
+  {
+   "id": "app-261111-01",
+   "cases": [
+    {
+     "title": "화물용 리프트(F/L) · 1톤 · 3STOP · 일방향 · 양개 도어 · 외장 패널",
+     "site": "경기 시흥",
+     "body": "적재하중 1톤, 3개 층을 오르내리는 화물용 리프트입니다.\n\n출입은 모든 층에서 같은 쪽으로 드나드는 일방향이고, 출입문은 양개 도어입니다.",
+     "photos": [
+      "imports/app/261111-01-01.webp",
+      "imports/app/261111-01-02.webp"
+     ],
+     "category": "fl",
+     "date": "2026-11",
+     "tags": [
+      "multi",
+      "swing",
+      "panel",
+      "in",
+      "factory"
+     ],
+     "note": "앱 현장 261111-01",
+     "visible": false
+    }
+   ]
   }
  ]
 }
