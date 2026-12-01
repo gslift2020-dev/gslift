@@ -230,7 +230,7 @@
 
   // 관리자가 올린 사례(맨 앞) + 기본 예시
   if (track) {
-    var casesP = window.fetch ? fetch('/api/cases?home=1&per=12').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    var casesP = window.fetch ? fetch('/api/cases?home=1&per=6').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
     Promise.all([casesP, siteP]).then(function (r) {
       var mine = (r[0] && r[0].ok ? r[0].items : []).map(function (c) {
         return { cat: c.cat, title: c.title, site: c.site, body: c.body, date: c.date || '', photos: c.photos, href: '/case.html?id=' + c.id };
