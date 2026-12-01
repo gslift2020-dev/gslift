@@ -43,36 +43,53 @@
     $('#crumbList').href = '/cases.html?cat=' + c.cat;
     var box = $('#cdBody'); box.innerHTML = '';
 
-    /* 사진 */
-    var gal = el('div', 'gal'), main = el('div', 'gal-main'), img = el('img');
-    img.alt = c.title; main.appendChild(img);
-    var thumbs = el('div', 'gal-thumbs'), idx = 0, count = el('span', 'gal-count');
-    function show(n) {
-      idx = (n + c.photos.length) % c.photos.length;
-      img.src = c.photos[idx]; img.alt = c.title + (c.photos.length > 1 ? ' (' + (idx + 1) + '/' + c.photos.length + ')' : '');
-      count.textContent = (idx + 1) + ' / ' + c.photos.length;
-      Array.prototype.forEach.call(thumbs.children, function (t, k) { t.classList.toggle('on', k === idx); });
+    /* 사진 — 옆으로 밀리는 슬라이드 (2026-12-01 과장 요청: 사진을 넘길 때 슬라이딩으로 자연스럽게)
+       사진을 한 줄로 이어 놓고 한 장씩 멈추게(scroll-snap) → 손가락은 따라 움직이고, 화살표·작은 사진은 부드럽게 미끄러짐 */
+    var gal = el('div', 'gal'), main = el('div', 'gal-main'), rail = el('div', 'gal-track');
+    var n = c.photos.length, thumbs = el('div', 'gal-thumbs'), idx = 0, count = el('span', 'gal-count'), slides = [];
+    c.photos.forEach(function (src, k) {
+      var s = el('div', 'gal-slide'), im = el('img');
+      im.src = src; im.alt = c.title + (n > 1 ? ' (' + (k + 1) + '/' + n + ')' : ''); im.decoding = 'async'; im.draggable = false;
+      if (k > 1) im.loading = 'lazy';   // 첫 두 장은 바로, 나머지는 가까워지면(아래 near) 받음
+      s.appendChild(im); rail.appendChild(s); slides.push(im);
+    });
+    main.appendChild(rail);
+    function near(k) { [k - 1, k, k + 1].forEach(function (j) { if (slides[j] && slides[j].loading === 'lazy') slides[j].loading = 'eager'; }); }
+    function mark(k) {   // 숫자·작은 사진 표시만 바꿈 (움직임은 건드리지 않음)
+      idx = k; near(k);
+      count.textContent = (k + 1) + ' / ' + n;
+      Array.prototype.forEach.call(thumbs.children, function (t, j) { t.classList.toggle('on', j === k); });
+      var t = thumbs.children[k];
+      if (t && thumbs.scrollWidth > thumbs.clientWidth) thumbs.scrollTo({ left: t.offsetLeft - (thumbs.clientWidth - t.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });   // 이 줄 안에서만 (페이지는 안 움직임)
     }
-    if (c.photos.length > 1) {
+    // k번째 사진으로. 가까우면 미끄러지듯, 처음↔끝으로 넘어갈 때는 모든 사진을 훑지 않고 바로
+    function go(k, wrap) {
+      k = (k + n) % n;
+      rail.scrollTo({ left: k * rail.clientWidth, behavior: (reduce || wrap) ? 'auto' : 'smooth' });
+      if (reduce || wrap) mark(k);
+    }
+    var ticking = false;
+    rail.addEventListener('scroll', function () {
+      if (ticking) return; ticking = true;
+      window.requestAnimationFrame(function () { ticking = false; var k = Math.round(rail.scrollLeft / Math.max(1, rail.clientWidth)); if (k !== idx && k >= 0 && k < n) mark(k); });
+    }, { passive: true });
+    window.addEventListener('resize', function () { rail.scrollTo({ left: idx * rail.clientWidth, behavior: 'auto' }); });
+    if (n > 1) {
       var pv = el('button', 'gal-nav prev'); pv.type = 'button'; pv.innerHTML = ARROW_L; pv.setAttribute('aria-label', '이전 사진');
       var nx = el('button', 'gal-nav next'); nx.type = 'button'; nx.innerHTML = ARROW_R; nx.setAttribute('aria-label', '다음 사진');
-      pv.addEventListener('click', function () { show(idx - 1); });
-      nx.addEventListener('click', function () { show(idx + 1); });
+      pv.addEventListener('click', function () { go(idx - 1, idx === 0); });
+      nx.addEventListener('click', function () { go(idx + 1, idx === n - 1); });
       main.appendChild(pv); main.appendChild(nx); main.appendChild(count);
       c.photos.forEach(function (src, k) {
         var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', (k + 1) + '번째 사진');
         var t = el('img'); t.src = src; t.alt = ''; t.loading = 'lazy'; b.appendChild(t);
-        b.addEventListener('click', function () { show(k); });
+        b.addEventListener('click', function () { go(k, false); });
         thumbs.appendChild(b);
       });
-      // 손가락으로 밀어서 넘기기
-      var sx = null;
-      main.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
-      main.addEventListener('touchend', function (e) { if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) show(idx + (dx < 0 ? 1 : -1)); sx = null; });
-      document.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') show(idx - 1); if (e.key === 'ArrowRight') show(idx + 1); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') go(idx - 1, idx === 0); if (e.key === 'ArrowRight') go(idx + 1, idx === n - 1); });
     }
-    gal.appendChild(main); if (c.photos.length > 1) gal.appendChild(thumbs);
-    show(0);
+    gal.appendChild(main); if (n > 1) gal.appendChild(thumbs);
+    mark(0);
 
     /* 설명 */
     var info = el('div', 'cd-info');

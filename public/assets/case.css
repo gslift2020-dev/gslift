@@ -5,7 +5,12 @@
 .crumb a:hover{color:var(--blue)}
 .cd-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:start}
 .gal-main{position:relative;border-radius:18px;overflow:hidden;background:#0F1E3A;aspect-ratio:3/4;max-height:78vh;width:100%}
-.gal-main img{width:100%;height:100%;object-fit:contain;display:block}
+.gal-track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.gal-track::-webkit-scrollbar{display:none}
+.gal-slide{flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:center;scroll-snap-stop:always}
+/* 서버가 먼저 그려 보내는 첫 사진(자바스크립트가 슬라이드로 바꾸기 전) — 모양이 튀지 않게 같은 크기 */
+.gal-main>img{width:100%;height:100%;object-fit:contain;display:block}
+.gal-slide img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--navy);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .gal-nav.prev{left:12px}.gal-nav.next{right:12px}
 .gal-count{position:absolute;right:12px;bottom:12px;background:rgba(6,38,86,.85);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
