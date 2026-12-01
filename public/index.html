@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/s1.webp">
-<link rel="stylesheet" href="assets/style.css?v=4af5eab4">
+<link rel="stylesheet" href="assets/style.css?v=3b1669f8">
 <script>document.documentElement.classList.remove('no-js')</script>
 </head>
 <body>
@@ -150,7 +150,7 @@
 <section id="cases" class="sec">
 <div class="wrap">
 <div class="sec-head rv" style="margin-bottom:32px">
-<div><span class="eyebrow">REFERENCES</span><h2 class="h2">설치사례</h2><p class="lead" style="margin-top:6px;font-size:15px">제품별로 골라 보고, 사진을 누르면 크게 볼 수 있습니다. 모든 사례는 "전체 목록 보기"에서 한눈에 볼 수 있습니다.</p><p class="case-latest" id="caseLatest" hidden></p></div>
+<div><span class="eyebrow">REFERENCES</span><h2 class="h2">설치사례</h2><p class="lead" style="margin-top:6px;font-size:15px">제품별로 골라 보고, 사진을 누르면 사례 자세히 보기 화면으로 넘어갑니다. 모든 사례는 "전체 목록 보기"에서 한눈에 볼 수 있습니다.</p><p class="case-latest" id="caseLatest" hidden></p></div>
 <div class="case-nav"><div style="display:flex;gap:8px"><button type="button" class="icon-btn" id="casePrev" aria-label="이전 설치사례"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" class="icon-btn fill" id="caseNext" aria-label="다음 설치사례"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div><a class="all-link" id="caseAll" href="/cases.html">전체 목록 보기 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></a></div>
 </div>
 <div class="case-tabs" id="caseTabs" role="tablist" aria-label="설치사례 분류">
@@ -342,22 +342,6 @@
 </section>
 
 
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="설치사례 크게 보기">
-<button type="button" class="bg" data-close aria-label="닫기"></button>
-<div class="inner">
-<img id="lbImg" src="" alt="">
-<div class="lb-thumbs" id="lbThumbs"></div>
-<div class="bar">
-<button type="button" class="icon-btn" id="lbPrev" aria-label="이전 사진"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-<div><strong id="lbTitle"></strong><span id="lbSub"></span></div>
-<button type="button" class="icon-btn fill" id="lbNext" aria-label="다음 사진"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
-</div>
-<p class="lb-body" id="lbBody" hidden></p>
-<a class="lb-more" id="lbMore" href="#">이 사례 자세히 보기 →</a>
-</div>
-<button type="button" class="icon-btn close" data-close aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div>
-
 <div class="gview" id="gview" role="dialog" aria-modal="true" aria-label="설치 옵션 크게 보기" hidden>
 <button type="button" class="gv-bg" data-gclose aria-label="닫기"></button>
 <figure class="gv-fig"><img id="gvImg" src="" alt=""><span class="gv-count" id="gvCount"></span></figure>
@@ -497,7 +481,7 @@
 <button type="button" class="to-top" id="toTop" aria-label="맨 위로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <script src="assets/track.js?v=d0dc4934" defer></script>
 <script src="assets/cases-static.js?v=62ed638e"></script>
-<script src="assets/main.js?v=5e8b14c7" defer></script>
+<script src="assets/main.js?v=2cb1f7fa" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "33714223118f4d4eb58afc836328272c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

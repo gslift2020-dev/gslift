@@ -173,20 +173,21 @@
     }
   });
 
-  /* ================= 설치사례: 분류 탭 + 가로 목록 + 크게 보기 ================= */
+  /* ================= 설치사례: 분류 탭 + 가로 목록 (카드를 누르면 사례 상세로) ================= */
   var CATS = window.GS_CATS || {};
   var EMPTY_MSG = { all: '아직 등록된 설치사례가 없습니다.', fl: '화물용 리프트 설치사례를 준비 중입니다.', tl: '테이블 리프트 설치사례를 준비 중입니다.', st: '스태커 설치사례를 준비 중입니다. 문의 주시면 사례 사진을 보내드립니다.' };
-  var EXPAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  var GO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var track = $('#track'), allCases = [], caseFilter = 'all', posts = [], casesReady = false, caseCounts = {};
 
-  function caseCard(c, i) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'case'; b.dataset.i = i;
-    b.setAttribute('aria-label', c.title + ' 크게 보기');
+  function caseCard(c) {
+    // 카드를 누르면 간이 창 없이 바로 그 사례 상세 화면으로 (2026-12-01 과장 요청)
+    var b = document.createElement('a');
+    b.className = 'case'; b.href = c.href;
+    b.setAttribute('aria-label', c.title + ' 자세히 보기');
     var z = document.createElement('div'); z.className = 'zoom';
-    var im = document.createElement('img'); im.src = c.photos[0]; im.alt = c.alt || c.title; im.loading = 'lazy'; im.width = 900; im.height = 1200;
+    var im = document.createElement('img'); im.src = c.photos[0]; im.alt = c.alt || c.title; im.loading = 'lazy'; im.width = 900; im.height = 1200; im.draggable = false;
     z.appendChild(im);
-    z.insertAdjacentHTML('beforeend', '<span class="exp">' + EXPAND + '</span>');
+    z.insertAdjacentHTML('beforeend', '<span class="exp">' + GO + '</span>');
     if (c.date) { var dt = document.createElement('span'); dt.className = 'when'; dt.textContent = c.date + ' 설치'; z.appendChild(dt); }
     var t = document.createElement('b'); t.textContent = c.title;
     var sm = document.createElement('small'); sm.textContent = [CATS[c.cat], c.site].filter(Boolean).join(' · ');
@@ -201,7 +202,7 @@
       var p = document.createElement('p'); p.className = 'case-empty'; p.textContent = EMPTY_MSG[caseFilter] || EMPTY_MSG.all;
       track.appendChild(p);
     }
-    posts.forEach(function (c, i) { track.appendChild(caseCard(c, i)); });
+    posts.forEach(function (c) { track.appendChild(caseCard(c)); });
     track.scrollLeft = 0;
     $$('#caseTabs button').forEach(function (t) {
       var cat = t.dataset.cat, on = cat === caseFilter;
@@ -215,6 +216,7 @@
       a.innerHTML = '<span class="cm-in"><b>+' + more + '</b>개 사례 더 보기<span class="arr">→</span></span>';
       track.appendChild(a);
     }
+    window.requestAnimationFrame(function () { track.dispatchEvent(new Event('scroll')); });   // 휴대폰 아래 막대(1 / n) 다시 맞춤
     var all = $('#caseAll'); if (all) all.href = '/cases.html' + (caseFilter === 'all' ? '' : '?cat=' + caseFilter);
   }
   function setCaseFilter(cat) {
@@ -259,46 +261,6 @@
       if (params.get('cat')) caseFilter = CATS[params.get('cat')] ? params.get('cat') : 'all';
       renderCases();
       if (params.get('to') === 'cases') goTo('cases');
-    });
-  }
-
-  /* 크게 보기 */
-  var lb = $('#lightbox'), lastFocus, cur = { p: 0, ph: 0 };
-  function lbShow(p, ph) {
-    p = (p + posts.length) % posts.length;
-    var post = posts[p]; ph = Math.max(0, Math.min(ph, post.photos.length - 1));
-    cur = { p: p, ph: ph };
-    $('#lbImg').src = post.photos[ph]; $('#lbImg').alt = post.title + (post.photos.length > 1 ? ' (' + (ph + 1) + '/' + post.photos.length + ')' : '');
-    $('#lbTitle').textContent = post.title;
-    $('#lbSub').textContent = [CATS[post.cat], post.site, (p + 1) + ' / ' + posts.length].filter(Boolean).join(' · ');
-    var th = $('#lbThumbs'); th.innerHTML = '';
-    if (post.photos.length > 1) post.photos.forEach(function (src, k) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = k === ph ? 'on' : '';
-      b.setAttribute('aria-label', (k + 1) + '번째 사진');
-      var im = document.createElement('img'); im.src = src; im.alt = ''; b.appendChild(im);
-      b.addEventListener('click', function () { lbShow(cur.p, k); });
-      th.appendChild(b);
-    });
-    var body = $('#lbBody'); body.textContent = post.body || ''; body.hidden = !post.body;
-    $('#lbMore').href = post.href;
-  }
-  function lbStep(d) {
-    var post = posts[cur.p], ph = cur.ph + d;
-    if (ph >= 0 && ph < post.photos.length) return lbShow(cur.p, ph);
-    var np = (cur.p + d + posts.length) % posts.length;
-    lbShow(np, d > 0 ? 0 : posts[np].photos.length - 1);
-  }
-  function lbOpen(n) { lastFocus = document.activeElement; lbShow(n, 0); lb.classList.add('open'); document.body.style.overflow = 'hidden'; $('.close', lb).focus(); }
-  function lbClose() { lb.classList.remove('open'); document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
-  if (lb) {
-    if (track) track.addEventListener('click', function (e) { var b = e.target.closest('button.case'); if (b) lbOpen(+b.dataset.i); });
-    $$('[data-close]', lb).forEach(function (b) { b.addEventListener('click', lbClose); });
-    $('#lbPrev').addEventListener('click', function () { lbStep(-1); });
-    $('#lbNext').addEventListener('click', function () { lbStep(1); });
-    lb.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') lbClose();
-      if (e.key === 'ArrowLeft') lbStep(-1);
-      if (e.key === 'ArrowRight') lbStep(1);
     });
   }
 
@@ -433,8 +395,10 @@
 
   /* ===== 2026-11-11 휴대폰 첫 화면 줄이기 ===== */
   // 옆으로 넘기기 줄 아래에 '옆으로 넘겨 보기 · 1 / N' (휴대폰에서만 보임 — CSS)
-  $$('.mswipe').forEach(function (row) {
+  // 2026-12-01: 첫 화면 설치사례 줄(#track)도 같은 막대를 씀 → 함수로 뺌. 카드 한 칸 폭은 카드 사이 간격(12·16px)까지 실제 위치로 잼
+  var swipeBar = function (row) {
     var items = function () { return Array.prototype.filter.call(row.children, function (c) { return c.offsetWidth > 0; }); };
+    var stepOf = function (list) { return list.length > 1 && list[1].offsetLeft > list[0].offsetLeft ? list[1].offsetLeft - list[0].offsetLeft : list[0].offsetWidth + 12; };
     var hint = document.createElement('div'); hint.className = 'swipe-hint'; hint.setAttribute('aria-hidden', 'true');
     hint.innerHTML = '<span>← 옆으로 넘겨 보기</span><span class="sh-bar"><i></i></span><span class="sh-n"></span>';
     row.parentNode.insertBefore(hint, row.nextSibling);
@@ -444,7 +408,7 @@
     var place = function (f, n) { bar.style.width = (100 / n) + '%'; bar.style.transform = 'translateX(' + (f * (n - 1) * 100) + '%)'; };
     var upd = function () {
       var list = items(), n = list.length; if (!n) return;
-      var w = list[0].offsetWidth + 12, i = Math.min(n, Math.round(row.scrollLeft / w) + 1);
+      var w = stepOf(list), i = Math.min(n, Math.round(row.scrollLeft / w) + 1);
       var max = row.scrollWidth - row.clientWidth, f = max > 0 ? Math.min(1, Math.max(0, row.scrollLeft / max)) : 0;
       num.textContent = i + ' / ' + n;
       if (!dragging) place(f, n);   // 끄는 동안에는 손가락이 막대를 정함
@@ -495,7 +459,7 @@
       if (frameQ) apply();   // 톡 누르고 바로 뗀 경우 등: 아직 안 그린 움직임을 먼저 반영
       dragging = false; hint.classList.remove('drag'); wantF = -1;
       var list = items(); if (!list.length) return;
-      var w = list[0].offsetWidth + 12, x = row.scrollLeft / w, i = Math.round(x);
+      var w = stepOf(list), x = row.scrollLeft / w, i = Math.round(x);
       // 빠르게 밀고 놓으면 민 방향의 다음 카드로
       if (Math.abs(vel) > 0.6) i = vel > 0 ? Math.ceil(x) : Math.floor(x);
       i = Math.max(0, Math.min(list.length - 1, i));
@@ -503,7 +467,9 @@
       setTimeout(function () { row.style.scrollSnapType = ''; }, 450);
     };
     hint.addEventListener('pointerup', stop); hint.addEventListener('pointercancel', stop); hint.addEventListener('lostpointercapture', stop);
-  });
+  };
+  $$('.mswipe').forEach(swipeBar);
+  if (track) swipeBar(track);
   // 접기: 휴대폰에서만 접혀 보임 (글은 HTML에 그대로 — 검색 노출 유지)
   $$('.mfold, .mclamp').forEach(function (box) {
     var label = box.dataset.more || '더 보기';

@@ -1,6 +1,7 @@
 /* 거산리프트 홈페이지 스타일 */
 [hidden]{display:none!important}
 :root{
+  --sh-h:6px; --sh-hd:12px; /* 옆으로 넘기는 줄 아래 막대 두께(평소·끌 때) — 2026-12-01 과장 안 1 */
   --navy:#062656; --blue:#063678; --blue-2:#0E3E80; --sky:#9DBAF0; --sky-2:#C5D3EE;
   --ink:#0F1E3A; --muted:#4A5A78; --line:#E2E8F2; --bg-soft:#F2F5FB; --white:#ffffff;
   --radius:16px; --wrap:1240px;
@@ -161,23 +162,12 @@ th:last-child,td:last-child{text-align:right}
 
 /* cases */
 .track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding-bottom:14px;scrollbar-width:thin}
-.case{flex:0 0 min(260px,72vw);scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;background:transparent;border:0;padding:0;text-align:left;cursor:zoom-in;color:var(--ink)}
+.case{flex:0 0 min(260px,72vw);text-decoration:none;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;background:transparent;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
 .case .zoom{border-radius:12px;position:relative}
 .case img{width:100%;aspect-ratio:3/4;object-fit:cover}
 .case .exp{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--navy);display:flex;align-items:center;justify-content:center}
 .case b{font-weight:600;font-size:15px}
 .case small{color:var(--muted);font-size:13px;margin-top:-6px}
-.lightbox{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
-.lightbox.open{display:flex}
-.lightbox .bg{position:absolute;inset:0;border:0;background:rgba(4,14,34,.9);cursor:zoom-out}
-.lightbox .inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%}
-.lightbox img{max-width:min(900px,92vw);max-height:76vh;width:auto;height:auto;border-radius:12px}
-.lightbox .bar{display:flex;align-items:center;gap:16px;color:#fff}
-.lightbox .bar div{display:flex;flex-direction:column;align-items:center;min-width:160px}
-.lightbox .bar span{font-size:14px;color:var(--sky-2)}
-.lightbox .icon-btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
-.lightbox .icon-btn.fill{background:#fff;color:var(--navy)}
-.lightbox .close{position:absolute;right:16px;top:16px;background:#fff;color:var(--navy);border:0}
 
 /* video */
 .video{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
@@ -267,14 +257,6 @@ th:last-child,td:last-child{text-align:right}
 .diagram .lead.r{left:78%;width:calc(15% - 17px)}
 
 /* 설치사례 크게 보기: 여러 장 사진 + 내용 */
-.lightbox .inner{max-height:100vh;overflow-y:auto;padding:10px 0}
-.lightbox img#lbImg{max-height:68vh}
-.lb-thumbs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:min(900px,92vw)}
-.lb-thumbs:empty{display:none}
-.lb-thumbs button{width:52px;height:68px;border-radius:6px;overflow:hidden;border:2px solid transparent;padding:0;background:#223;cursor:pointer;opacity:.6}
-.lb-thumbs button.on{border-color:#fff;opacity:1}
-.lb-thumbs img{width:100%;height:100%;object-fit:cover}
-.lb-body{max-width:min(720px,92vw);margin:0;color:#DCE4F2;font-size:15px;white-space:pre-wrap;text-align:left;background:rgba(255,255,255,.06);border-radius:10px;padding:12px 16px}
 .case .when,.cl-card .when{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.94);color:var(--navy);font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;letter-spacing:.01em;box-shadow:0 1px 3px rgba(6,38,86,.18)}
 .case-latest{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;color:var(--ink);background:#EAF2FF;border-radius:999px;padding:6px 14px}
 .case-latest[hidden]{display:none}
@@ -337,8 +319,6 @@ th:last-child,td:last-child{text-align:right}
 .case-tabs button.on,.case-tabs a[data-cat].on{background:var(--blue);border-color:var(--blue);color:#fff}
 .case-tabs button.on i,.case-tabs a[data-cat].on i{background:rgba(255,255,255,.2);color:#fff}
 .case-empty{color:var(--muted);padding:40px 4px;margin:0}
-.lb-more{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--navy);font-weight:700;padding:12px 22px;border-radius:999px;min-height:46px}
-.lb-more:hover{background:#E6ECF7;color:var(--navy)}
 .card .more{margin-top:8px;font-size:14px;font-weight:700;color:var(--blue)}
 
 /* 맨 위로 버튼 */
@@ -559,10 +539,6 @@ th:last-child,td:last-child{text-align:right}
 body.gv-on .opt .tags span{backdrop-filter:none}
 body.gv-on .bento .opt img{transition:none}
 /* 크게 보기: 한 화면에 다 들어오게, 스크롤바는 보이지 않게 */
-.lightbox .inner{scrollbar-width:none;-ms-overflow-style:none}
-.lightbox .inner::-webkit-scrollbar{display:none}
-.lightbox img#lbImg{max-height:calc(100vh - 330px);min-height:240px;object-fit:contain}
-.lb-body{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
 
 /* 견적 문의: 출입방향 그림 고르기 · 운행 높이 · 실내 준비 상태 (2026-11-04) */
 .dir-set{border:0;margin:0;padding:0;min-width:0}
@@ -632,8 +608,8 @@ body.gv-on .bento .opt img{transition:none}
   .safety-photos.mswipe{margin-top:28px}
   .swipe-hint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
   .dark .swipe-hint{color:var(--sky-2)}
-  .swipe-hint .sh-bar{flex:1;height:3px;border-radius:2px;background:rgba(127,145,180,.25);overflow:hidden}
-  .swipe-hint .sh-bar i{display:block;height:100%;width:20%;background:var(--blue);border-radius:2px;transition:transform .15s}
+  .swipe-hint .sh-bar{flex:1;height:var(--sh-h);border-radius:999px;background:rgba(127,145,180,.25);overflow:hidden}
+  .swipe-hint .sh-bar i{display:block;height:100%;width:20%;background:var(--blue);border-radius:999px;transition:transform .15s}
   .dark .swipe-hint .sh-bar i{background:#fff}
   /* 안전검사 12개 항목 목록: 한 줄로 옆으로 */
   .std-list.mrow{display:flex;overflow-x:auto;gap:8px;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
@@ -712,12 +688,12 @@ body.gv-on .bento .opt img{transition:none}
   .form .spec-toggle small{color:var(--muted)}
   /* 넘기기 막대: 손가락으로 눌러 끌기 (천천히·빠르게) — 모양은 그대로, 누르면 티 나게 */
   .swipe-hint{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding:8px 0}
-  .swipe-hint .sh-bar{height:3px;transition:height .15s,background .15s}
+  .swipe-hint .sh-bar{height:var(--sh-h);transition:height .15s,background .15s}
   .swipe-hint .sh-bar i{transition:transform .12s ease-out,height .15s,box-shadow .15s;will-change:transform}
   /* 넘기는 줄 안 꼬리표 흐림 효과 끔 — 넘길 때마다 다시 그려 휴대폰이 버벅임(2026-11-13). 대신 바탕 조금 밝게 */
   .mswipe .opt .tags span{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.2)}
   .swipe-hint.drag{cursor:grabbing}
-  .swipe-hint.drag .sh-bar{height:8px;background:rgba(127,145,180,.35)}
+  .swipe-hint.drag .sh-bar{height:var(--sh-hd);background:rgba(127,145,180,.35)}
   .swipe-hint.drag .sh-bar i{transition:none;box-shadow:0 0 0 4px rgba(31,85,170,.18)}
   .swipe-hint.drag .sh-n{color:var(--navy);font-weight:700}
   .dark .swipe-hint.drag .sh-n{color:#fff}
