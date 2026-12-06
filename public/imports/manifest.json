@@ -8157,6 +8157,59 @@
      "visible": false
     }
    ]
+  },
+  {
+   "id": "app-261111-02",
+   "cases": [
+    {
+     "title": "화물용 리프트(F/L) · 500kg · 4STOP · Z방향 · 양개 도어",
+     "site": "경기 고양",
+     "body": "적재하중 500kg, 4개 층을 오르내리는 화물용 리프트입니다.\n\n출입은 층에 따라 앞·뒤 문이 바뀌는 Z방향이고, 출입문은 양개 도어입니다.",
+     "photos": [
+      "imports/app/261111-02-01.webp",
+      "imports/app/261111-02-02.webp",
+      "imports/app/261111-02-03.webp",
+      "imports/app/261111-02-04.webp"
+     ],
+     "category": "fl",
+     "date": "2026-12",
+     "tags": [
+      "multi",
+      "shutter",
+      "swing",
+      "rail",
+      "in",
+      "mesh"
+     ],
+     "note": "앱 현장 261111-02",
+     "visible": false
+    }
+   ]
+  },
+  {
+   "id": "app-261111-04",
+   "cases": [
+    {
+     "title": "화물용 리프트(F/L) · 1톤 · 2STOP · 일방향 · 양개 도어",
+     "site": "세종",
+     "body": "적재하중 1톤, 2개 층을 오르내리는 화물용 리프트입니다.\n\n출입은 모든 층에서 같은 쪽으로 드나드는 일방향이고, 출입문은 양개 도어입니다.",
+     "photos": [
+      "imports/app/261111-04-01.webp",
+      "imports/app/261111-04-02.webp"
+     ],
+     "category": "fl",
+     "date": "2026-12",
+     "tags": [
+      "mezz",
+      "shutter",
+      "swing",
+      "in",
+      "mesh"
+     ],
+     "note": "앱 현장 261111-04",
+     "visible": false
+    }
+   ]
   }
  ]
 }
