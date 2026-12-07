@@ -10,3 +10,4 @@ main에는 넣지 않은 보관용 가지입니다. 실제 사이트 비밀번�
 - `rv/revisit.py` 재방문 28 · `seo/t.py` 상세 페이지 서버 그리기
 - `sim/t.py` 사례 화면 39(비슷한 사례·아래 줄) · `sim/list.py` 목록 27 · `sim/bar.py` 넘겨 보기 막대
 - 파일 안의 경로(`/tmp/claude-0/...scratchpad`)는 옛 작업 공간 경로 — 새로 쓸 때 바꿔야 함
+- `erplogin/` 업무앱 로그인으로 관리자 API 들어가기 20가지(2026-12-07) — `mock.mjs` 가짜 Supabase(8798, 열쇠 test-key, 표 tok-boss·tok-gwa·tok-staff·tok-off·tok-none) · `dev_erp.vars` 시험 서버용 가짜 값 · `t.py` 시험. 순서: mock 켜기 → 시험 서버(8787) 켜기 → `python3 t.py`
