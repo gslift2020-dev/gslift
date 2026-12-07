@@ -7,6 +7,7 @@ import { statsAdmin, visitsAdmin, visitorAdmin, statsExcludeAdmin, visitMarkAdmi
 import { runImportsNow, importStatus } from './imports.js';
 import { gscAdmin } from './gsc.js';
 import { TAG_GROUPS, TAGS, normTags, packTags, unpackTags, inferTags } from './tags.js';
+import { erpAuthOn, bearerOf, erpUser, preflight, withCors } from './erpauth.js';
 
 export { CATS, inferCat };
 
@@ -724,6 +725,12 @@ export async function servePhoto(request, env, path) {
 /* ---------- 관리자 주소 연결 ---------- */
 
 export async function handleAdmin(request, env, path) {
+  // 업무앱 화면(다른 주소)이 먼저 보내는 확인(OPTIONS)에 답함 — src/erpauth.js
+  if (request.method === 'OPTIONS') return preflight(request, env);
+  return withCors(request, env, await handleAdminInner(request, env, path));
+}
+
+async function handleAdminInner(request, env, path) {
   if (!env.DB) return json({ ok: false, error: '서버 설정이 아직 완료되지 않았습니다.' }, 503);
   await ensureSchema(env);
   const method = request.method;
@@ -733,7 +740,22 @@ export async function handleAdmin(request, env, path) {
 
   if (path === '/api/admin/login' && method === 'POST') return login(request, env);
   if (path === '/api/admin/logout' && method === 'POST') return logout();
-  const sess = await adminSession(request, env);
+
+  // 업무앱 로그인(Authorization: Bearer)으로 들어오기 — 사장·과장·이사만. 머리가 있으면 쿠키로 넘어가지 않음(2026-12-07)
+  const bearer = bearerOf(request);
+  let sess = null;
+  if (bearer !== null) {
+    if (!erpAuthOn(env)) return json({ ok: false, error: '업무앱 로그인 연결이 아직 설정되지 않았습니다.' }, 503);
+    if (!bearer) return json({ ok: false, error: '로그인 표 모양이 맞지 않습니다.', login: true }, 401);
+    let who;
+    try { who = await erpUser(env, bearer); } catch (e) {
+      console.error('erp auth', String((e && e.message) || e));
+      return json({ ok: false, error: '업무앱 로그인을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' }, 502);
+    }
+    if (!who.ok) return json({ ok: false, error: who.error, login: who.status === 401 }, who.status);
+    return adminRoutes(request, env, path, method);
+  }
+  sess = await adminSession(request, env);
   if (!sess) return json({ ok: false, error: '로그인이 필요합니다.', login: true }, 401);
 
   const res = await adminRoutes(request, env, path, method);
