@@ -682,7 +682,8 @@
   $('#caseSearch').addEventListener('input', function () { var v = this.value.trim(); clearTimeout(caseQt); caseQt = setTimeout(function () { caseQ = v; loadCases(true); }, 300); });
   $('#caseMore').addEventListener('click', function () { loadCases(false); });
   // Claude가 준비한 설치사례 가져오기 (남은 게 없을 때까지 반복)
-  function impText(d) { return '전체 ' + d.total + '건 중 ' + d.done + '건 올라감' + (d.waiting ? ' · 남은 ' + d.waiting + '건' : '') + (d.failed ? ' · 실패 ' + d.failed + '건' : ''); }
+  function impText(d) { return '전체 ' + d.total + '건 중 ' + d.done + '건 올라감' + (d.waiting ? ' · 남은 ' + d.waiting + '건' : '') + (d.failed ? ' · 실패 ' + d.failed + '건' : '') + impAdds(d); }
+  function impAdds(d) { var pub = (d.photoAdds || []).filter(function (a) { return a.visible && a.n; }); return pub.length ? ' · 공개 글에 사진 ' + pub.reduce(function (t, a) { return t + a.n; }, 0) + '장 더함' : ''; }
   function impCheck() { api('/api/admin/imports').then(function (d) { if (d.ok) say($('#impMsg'), d.waiting ? impText(d) : impText(d) + ' ✓', d.waiting ? '' : 'ok'); }); }
   $('#impGo').addEventListener('click', function () {
     var btn = this, msg = $('#impMsg'), last = -1, same = 0;

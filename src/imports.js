@@ -14,7 +14,7 @@ async function loadManifest(request, env) {
   if (!r.ok) return null;
   try { return await r.json(); } catch { return null; }
 }
-const sigOf = (manifest) => (manifest.batches || []).map((b) => `${b.id}:${(b.cases || []).length}:${(b.remove || []).length}:${(b.retag || []).length}:${(b.edit || []).length}`).join('|');
+const sigOf = (manifest) => (manifest.batches || []).map((b) => `${b.id}:${(b.cases || []).length}:${(b.remove || []).length}:${(b.retag || []).length}:${(b.edit || []).length}:${(b.addPhotos || []).length}`).join('|');
 
 // 묶음#순서(예: 2024-05-a#0) 또는 글 번호 → 글 번호
 async function caseIdOf(env, ref) {
@@ -95,6 +95,49 @@ export async function runImports(request, env, force = false) {
           if (Array.isArray(t.tags)) stmts.push(env.DB.prepare('UPDATE cases SET tags = ? WHERE id = ?').bind(packTags(t.tags), id));
         }
         for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+      }
+      continue;
+    }
+    // 이미 올린 글에 사진 더하기 (한 번만, 새 사진만): { ref: "app-261111-04#0" 또는 글번호, photos: ["imports/app/…webp", …] }
+    // 글의 제목·설명·꼬리표·공개 여부는 건드리지 않음. 한 글의 사진은 합쳐서 9장까지만. 같은 id 묶음은 다시 처리하지 않음.
+    // 처리 결과(몇 장 더했는지·글이 공개 상태였는지)는 settings 'import:<묶음>:ap<순서>' 에 남아 관리자 가져오기 현황에 나옴.
+    if (batch.addPhotos) {
+      const list = batch.addPhotos;
+      for (let j = 0; j < list.length; j++) {
+        const key = `import:${batch.id}:ap${j}`;
+        const got = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first();
+        let v = {};
+        if (got) {
+          try { v = JSON.parse(got.value); } catch {}
+          if (v.state === 'done' || v.state === 'failed') continue;
+          if (v.state === 'running' && Date.now() - (v.t || 0) < 120000) { pending = true; continue; }
+          const tries = (v.tries || 0) + 1;
+          if (tries > 3) { await env.DB.prepare('UPDATE settings SET value = ? WHERE key = ?').bind(JSON.stringify({ state: 'failed', at: kst() }), key).run(); continue; }
+          const took = await env.DB.prepare('UPDATE settings SET value = ? WHERE key = ? AND value = ?').bind(JSON.stringify({ ...v, state: 'running', t: Date.now(), tries }), key, got.value).run();
+          if (!took.meta || !took.meta.changes) { pending = true; continue; }
+          v = { ...v, tries };
+        } else {
+          const lock = await env.DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind(key, JSON.stringify({ state: 'running', t: Date.now() })).run();
+          if (!lock.meta || !lock.meta.changes) { pending = true; continue; }
+        }
+        try {
+          const res = await addPhotosTo(env, origin, list[j], key, v);
+          if (res === null) { // 글이 아직 안 올라옴 → 잠금을 풀고 다음 방문 때 다시
+            pending = true;
+            await env.DB.prepare('DELETE FROM settings WHERE key = ?').bind(key).run();
+          } else {
+            await env.DB.prepare('UPDATE settings SET value = ? WHERE key = ?').bind(JSON.stringify({ state: 'done', ...res, at: kst() }), key).run();
+          }
+        } catch (e) {
+          console.error('addPhotos failed', key, e);
+          pending = true;
+          // 진행 상황(added)은 남기고 잠금만 풀림 표시 → 다음 방문 때 이어서
+          const cur = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first();
+          let cv = {}; try { cv = JSON.parse(cur ? cur.value : '{}'); } catch {}
+          await env.DB.prepare('UPDATE settings SET value = ? WHERE key = ?').bind(JSON.stringify({ ...cv, state: 'retry', t: 0 }), key).run();
+        }
+        checkedAt = 0;
+        if (Date.now() - started > 8000) return;
       }
       continue;
     }
@@ -194,6 +237,33 @@ async function importCase(env, origin, c) {
   return id;
 }
 
+const MAX_CASE_PHOTOS = 9;
+// 이미 올린 글 하나에 사진을 더함. 글이 없으면 null. 끊겨도 같은 사진을 두 번 더하지 않도록 더한 파일 목록(added)을 매번 남김.
+async function addPhotosTo(env, origin, t, key, prev) {
+  const id = await caseIdOf(env, t.ref);
+  if (!id) return null;
+  const row = await env.DB.prepare('SELECT id, visible, title FROM cases WHERE id = ?').bind(id).first();
+  if (!row) return null;
+  const added = Array.isArray(prev.added) ? prev.added.slice() : [];
+  const have = await env.DB.prepare('SELECT COUNT(*) n, IFNULL(MAX(sort), -1) m FROM case_photos WHERE case_id = ?').bind(id).first();
+  let count = have.n, sort = have.m;
+  let skippedFull = 0;
+  for (const p of t.photos || []) {
+    if (added.includes(p)) continue;
+    if (count >= MAX_CASE_PHOTOS) { skippedFull++; continue; }
+    const res = await env.ASSETS.fetch(new Request(origin + '/' + String(p).replace(/^\/+/, '')));
+    if (!res.ok) throw new Error('photo missing: ' + p);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const k = `cases/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.webp`;
+    await env.PHOTOS.put(k, bytes, { httpMetadata: { contentType: 'image/webp', cacheControl: 'public, max-age=31536000, immutable' } });
+    sort++; count++;
+    await env.DB.prepare('INSERT INTO case_photos (case_id, photo_key, sort) VALUES (?, ?, ?)').bind(id, k, sort).run();
+    added.push(p);
+    await env.DB.prepare('UPDATE settings SET value = ? WHERE key = ?').bind(JSON.stringify({ state: 'running', t: Date.now(), added }), key).run();
+  }
+  return { id, added, n: added.length, visible: row.visible ? 1 : 0, full: skippedFull };
+}
+
 // 관리자 화면용: 준비된 설치사례가 몇 건 올라갔는지
 export async function importStatus(request, env) {
   const manifest = await loadManifest(request, env);
@@ -216,6 +286,19 @@ export async function importStatus(request, env) {
       else { st.waiting++; left++; }
     }
     if (left) st.batches.push(b.id + ' (' + left + '건)');
+  }
+  // 이미 올린 글에 사진 더하기 현황 (공개 글에 더한 것은 따로 알림)
+  st.photoAdds = [];
+  for (const b of manifest.batches || []) {
+    const list = b.addPhotos || [];
+    for (let j = 0; j < list.length; j++) {
+      let v = {};
+      try { v = JSON.parse(map[`import:${b.id}:ap${j}`] || '{}'); } catch {}
+      st.total++;
+      if (v.state === 'done') { st.done++; st.photoAdds.push({ ref: list[j].ref, n: v.n || 0, visible: !!v.visible }); }
+      else if (v.state === 'failed') st.failed++;
+      else { st.waiting++; st.batches.push(b.id + ' (사진 더하기)'); }
+    }
   }
   return st;
 }
