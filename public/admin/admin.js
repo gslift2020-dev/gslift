@@ -136,13 +136,19 @@
   });
 
   /* ================= 문의 ================= */
-  var inquiries = [], filter = 'all', erpOn = false;
+  var inquiries = [], filter = 'all', erpOn = false, inqAt = 0;
+  // 끼움 모드: 처리 안 한 신규 문의 수를 업무앱(부모)에 알림 → 옆 메뉴 숫자가 새로 고침 없이 맞음 (2026-12-11)
+  function reportNew() {
+    if (!EMBED) return;
+    try { window.parent.postMessage({ type: 'gs-new-count', n: inquiries.filter(function (x) { return x.status === 'new'; }).length }, '*'); } catch (e) { /* 부모 없음 */ }
+  }
   function loadInquiries() {
     $('#inqList').innerHTML = '<p class="empty">불러오는 중…</p>';
     api('/api/admin/inquiries').then(function (d) {
       if (!d.ok) { $('#inqList').innerHTML = '<p class="empty">' + esc(d.error) + '</p>'; return; }
-      inquiries = d.items; erpOn = !!d.erp; renderInquiries();
+      inquiries = d.items; erpOn = !!d.erp; inqAt = Date.now(); renderInquiries();
       $('#dNew').textContent = inquiries.filter(function (x) { return x.status === 'new'; }).length;
+      reportNew();
       goHashInquiry();
       if (pendingNo) { var n = pendingNo; pendingNo = ''; focusInquiry(n, true); }
     });
@@ -277,6 +283,7 @@
       if (it) it.status = st;
       renderInquiries();
       $('#dNew').textContent = inquiries.filter(function (x) { return x.status === 'new'; }).length;
+      reportNew();
     }, function () { $$('button', seg).forEach(function (x) { x.disabled = false; }); alert('연결 오류로 상태를 바꾸지 못했습니다.'); });
   });
   $('#inqList').addEventListener('click', function (e) {
@@ -284,7 +291,7 @@
     if (!confirm('#' + b.dataset.del + ' 문의를 삭제할까요? 첨부 사진도 함께 지워지며 되돌릴 수 없습니다.')) return;
     api('/api/admin/inquiries/' + b.dataset.del, { method: 'DELETE' }).then(function (d) {
       if (!d.ok) return alert(d.error || '삭제 실패');
-      inquiries = inquiries.filter(function (x) { return x.id !== +b.dataset.del; }); renderInquiries();
+      inquiries = inquiries.filter(function (x) { return x.id !== +b.dataset.del; }); renderInquiries(); reportNew();
     });
   });
   // 엑셀에서 한글이 깨지지 않도록 BOM 붙인 CSV
@@ -1499,7 +1506,11 @@
       if (e.source !== window.parent) return;
       var m = e.data; if (!m || typeof m !== 'object') return;
       if (m.type === 'gs-token') tokFlush(typeof m.token === 'string' ? m.token : '');
-      else if (m.type === 'gs-open' && typeof m.tab === 'string') openTab(m.tab);
+      else if (m.type === 'gs-open' && typeof m.tab === 'string') {
+        openTab(m.tab);
+        // 업무앱 메뉴를 누를 때마다: 목록이 20초 넘게 묵었으면 새로 받음 (이미 열려 있던 화면에 새 문의가 안 보이던 것 — 2026-12-11 과장)
+        if (m.tab === 'inq' && inqAt && Date.now() - inqAt > 20000) loadInquiries();
+      }
       else if (m.type === 'gs-focus' && /^\d{1,15}$/.test(String(m.no))) focusInquiry(m.no);
       else if (m.type === 'gs-links' && m.map && typeof m.map === 'object') { links = m.map; if (inquiries.length) renderInquiries(); }
       else if (m.type === 'gs-quote-result') {

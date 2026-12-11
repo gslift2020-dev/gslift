@@ -14,6 +14,7 @@ import { handleAdmin, publicCases, publicCase, publicSite, servePhoto } from './
 import { recordHit } from './stats.js';
 import { isPage, servePage } from './pages.js';
 import { runImports } from './imports.js';
+import { runAlerts } from './alerts.js';
 
 const OTHER_HOSTS = ['gslift.co.kr', 'www.gslift.co.kr'];
 // 예전 홈페이지 주소를 새 주소로 (설치사례 게시판 → 설치사례 목록, 나머지 → 첫 화면)
@@ -65,5 +66,9 @@ export default {
       return json({ ok: false, error: OOPS }, 500);
     }
     return env.ASSETS.fetch(request);
+  },
+  // 하루 한 번(wrangler.jsonc 의 cron) — 업무앱 알림센터에 「3일 넘게 안 본 문의」·「사진 저장 공간 80%」 (src/alerts.js)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runAlerts(env).then((r) => console.log('alerts', JSON.stringify(r))).catch((e) => console.error('alerts', e)));
   },
 };

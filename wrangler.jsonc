@@ -26,5 +26,7 @@
       "bucket_name": "gslift-photos"
     }
   ],
+  // 하루 한 번 점검(src/alerts.js): UTC 00:17 = 한국시간 09:17
+  "triggers": { "crons": ["17 0 * * *"] },
   "observability": { "enabled": true }
 }
