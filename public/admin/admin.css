@@ -486,3 +486,11 @@ article.inq .erp.ok{font-size:var(--fs-sm);color:var(--green);background:var(--g
   .gsc-tbl th,.gsc-tbl td{padding:6px 5px}
   #siteSeg{width:100%;flex-wrap:nowrap;overflow-x:auto}
 }
+
+/* ===== 업무앱 안에 끼워 보일 때 (?embed=erp, 2026-12-11) — 왼쪽 메뉴는 업무앱 메뉴가 대신, 본문만 ===== */
+body.embed .side{display:none}
+body.embed .shell{background:var(--bg);min-height:0}
+body.embed .content{padding:var(--s4)}
+body.embed #embedMsg{margin-top:6vh}
+body.embed a.bad{outline:1px dashed var(--red);outline-offset:-2px}
+@media (max-width:760px){body.embed .content{padding:var(--s3)}}

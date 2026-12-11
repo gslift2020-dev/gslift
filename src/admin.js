@@ -1,7 +1,7 @@
 // 관리자 기능: 로그인, 문의, 설치사례(여러 사진·글), 메인 슬라이드, 설정
 import { json, clean, kst, ensureSchema, CATS, inferCat } from './util.js';
 import { specRows, visitLine } from './contact.js';
-import { erpPayload, sendToErp, erpResultCols, erpConfigured } from './erp.js';
+import { erpPayload, erpSignal, sendToErp, erpResultCols, erpConfigured } from './erp.js';
 import { cleanCompany, cleanFaq, dropSiteCache, DEFAULT_COMPANY, DEFAULT_FAQ } from './site.js';
 import { statsAdmin, visitsAdmin, visitorAdmin, statsExcludeAdmin, visitMarkAdmin } from './stats.js';
 import { runImportsNow, importStatus } from './imports.js';
@@ -198,20 +198,36 @@ async function listInquiries(env) {
     erp: erpConfigured(env),
   });
 }
-// 업무앱(견적 대기)으로 다시 보내기 — 같은 문의 번호는 업무앱이 한 번만 받음
+// 업무앱 알림센터로 「문의가 왔다」 신호 다시 보내기 — 같은 문의 번호는 업무앱이 한 번만 받음
 async function resendInquiryToErp(env, id) {
-  if (!erpConfigured(env)) return json({ ok: false, error: '업무앱 연결 비밀값(ERP_INQ_URL·ERP_INQ_SECRET)이 아직 없습니다.' }, 400);
+  if (!erpConfigured(env)) return json({ ok: false, error: '업무앱 연결 열쇠(ERP_INQ_SECRET)가 아직 없습니다.' }, 400);
   await ensureSchema(env);
   const r = await env.DB.prepare('SELECT id, created_at, company, name, phone, product, message, spec, photos FROM inquiries WHERE id = ?').bind(id).first();
   if (!r) return json({ ok: false, error: '없는 문의입니다.' }, 404);
   let spec = {}, keys = [];
   try { spec = JSON.parse(r.spec || '{}') || {}; } catch {}
   try { keys = JSON.parse(r.photos || '[]') || []; } catch {}
-  const res = await sendToErp(env, erpPayload(r, spec, keys.length));
+  const res = await sendToErp(env, erpSignal(r, spec));
   const [sent, err, eid] = erpResultCols(res);
   const at = kst();
   await env.DB.prepare('UPDATE inquiries SET erp_sent = ?, erp_error = ?, erp_id = ?, erp_at = ? WHERE id = ?').bind(sent, err, eid, at, id).run();
   return json({ ok: res.ok, erp_sent: sent, erp_error: err, erp_id: eid, erp_at: at, dup: !!res.dup, error: res.ok ? undefined : err });
+}
+// 업무앱 한눈에·알림센터용 숫자 — 처리 안 한 신규 문의 수 (DB 읽기 1번, 문의 줄 수만큼)
+async function newInquiryCount(env) {
+  await ensureSchema(env);
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM inquiries WHERE status = 'new'").first();
+  return json({ ok: true, new: Number((r && r.n) || 0) });
+}
+// 업무앱 [견적으로 옮기기]: 그 1건의 전체 내용(업무앱 견적 화면을 채울 것). 업무앱 로그인(사장·과장·이사)으로만 열림
+async function inquiryErpPayload(env, id) {
+  await ensureSchema(env);
+  const r = await env.DB.prepare('SELECT id, created_at, company, name, phone, product, message, spec, photos FROM inquiries WHERE id = ?').bind(id).first();
+  if (!r) return json({ ok: false, error: '없는 문의입니다.' }, 404);
+  let spec = {}, keys = [];
+  try { spec = JSON.parse(r.spec || '{}') || {}; } catch {}
+  try { keys = JSON.parse(r.photos || '[]') || []; } catch {}
+  return json({ ok: true, payload: erpPayload(r, spec, keys.length) });
 }
 async function setInquiryStatus(request, env, id) {
   await ensureSchema(env);
@@ -772,11 +788,14 @@ async function adminRoutes(request, env, path, method) {
   let m;
   if (path === '/api/admin/me') return json({ ok: true });
   if (path === '/api/admin/inquiries' && method === 'GET') return listInquiries(env);
+  if (path === '/api/admin/inquiries/count' && method === 'GET') return newInquiryCount(env);
   m = /^\/api\/admin\/inquiries\/(\d+)$/.exec(path);
   if (m && method === 'POST') return setInquiryStatus(request, env, Number(m[1]));
   if (m && method === 'DELETE') return deleteInquiry(env, Number(m[1]));
   m = /^\/api\/admin\/inquiries\/(\d+)\/erp$/.exec(path);
   if (m && method === 'POST') return resendInquiryToErp(env, Number(m[1]));
+  m = /^\/api\/admin\/inquiries\/(\d+)\/erp-payload$/.exec(path);
+  if (m && method === 'GET') return inquiryErpPayload(env, Number(m[1]));
   if (path.startsWith('/api/admin/inq-photo/') && method === 'GET') return inquiryPhoto(env, decodeURIComponent(path.slice('/api/admin/inq-photo/'.length)));
 
   if (path === '/api/admin/cases' && method === 'GET') return listCasesAdmin(request, env);

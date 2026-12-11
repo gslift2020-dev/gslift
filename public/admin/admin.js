@@ -12,14 +12,51 @@
   var CATS = { fl: '화물용 리프트(F/L)', tl: '테이블 리프트(T/L)', st: '수동·자동 스태커' };
   function inferCat(t) { t = String(t || ''); if (/테이블|T\/L/i.test(t)) return 'tl'; if (/스태커/.test(t)) return 'st'; return 'fl'; }
 
+  /* ================= 업무앱 안에 끼워 보일 때 (?embed=erp, 2026-12-11 과장 「옛 관리자 그대로」) =================
+     업무앱(부모 화면) 「홈페이지」 메뉴가 이 화면을 그대로 품는다. 달라지는 것 = ① 왼쪽 메뉴를 숨김(업무앱 메뉴가 대신) ② 로그인 = 업무앱 로그인 표
+     (부모에게 postMessage 로 그때그때 받아 Authorization: Bearer 로 보냄 — 비밀번호 입력 없음, 서버가 사장·과장·이사만 통과시킴)
+     ③ 문의 카드에 「견적으로 옮기기」. 품을 수 있는 곳은 서버가 정함(frame-ancestors = 업무앱 주소뿐), 받는 쪽도 부모가 맞는지 확인. */
+  var EMBED = false;
+  try { EMBED = window.parent !== window && /(^|[?&])embed=erp(&|$)/.test(location.search); } catch (e) { EMBED = false; }
+  if (EMBED) document.body.classList.add('embed');
+  var tokCache = { v: '', at: 0 }, tokWait = [], tokTimer = 0, links = {};
+  function tokFlush(v) {
+    clearTimeout(tokTimer); var w = tokWait; tokWait = [];
+    if (v) tokCache = { v: v, at: Date.now() };
+    w.forEach(function (f) { f(v); });
+  }
+  function embedToken() {
+    if (tokCache.v && Date.now() - tokCache.at < 15000) return Promise.resolve(tokCache.v);
+    return new Promise(function (ok) {
+      tokWait.push(ok);
+      if (tokWait.length > 1) return;
+      tokTimer = setTimeout(function () { tokFlush(''); }, 6000);
+      window.parent.postMessage({ type: 'gs-need-token' }, '*');
+    });
+  }
+  function embedBlock(text) {
+    $('#appView').hidden = true; $('#loginView').hidden = true; $('#embedMsg').hidden = false;
+    $('#embedMsgText').textContent = text || '로그인을 확인하지 못했습니다. 업무앱을 새로 고쳐 주세요.';
+  }
+
   /* ================= 공통 ================= */
   function api(path, opts) {
     opts = opts || {};
     var headers = { 'x-gs-admin': '1' };
     if (opts.json) { headers['content-type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
-    return fetch(path, { method: opts.method || 'GET', headers: headers, body: opts.body, credentials: 'same-origin' })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, error: '서버 응답 오류 (' + r.status + ')' }; }); })
-      .then(function (d) { if (d && d.login) showLogin(); return d; });
+    var pre = EMBED ? embedToken() : Promise.resolve('');
+    return pre.then(function (tok) {
+      if (EMBED) {
+        if (!tok) return { ok: false, error: '업무앱 로그인 표를 받지 못했습니다. 업무앱을 새로 고쳐 다시 열어 주세요.', login: true };
+        headers.Authorization = 'Bearer ' + tok;
+      }
+      return fetch(path, { method: opts.method || 'GET', headers: headers, body: opts.body, credentials: EMBED ? 'omit' : 'same-origin' })
+        .then(function (r) { return r.json().then(function (d) { if (d && typeof d === 'object') d.__status = r.status; return d; }, function () { return { ok: false, error: '서버 응답 오류 (' + r.status + ')', __status: r.status }; }); });
+    }).then(function (d) {
+      if (d && d.login) { if (EMBED) embedBlock(d.error); else showLogin(); }
+      else if (EMBED && d && d.__status === 403) embedBlock(d.error);   // 사장·과장·이사가 아님
+      return d;
+    });
   }
   function say(el, text, kind) { el.textContent = text || ''; el.className = 'msg ' + (kind || ''); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
@@ -33,6 +70,7 @@
   /* ================= 로그인·탭 ================= */
   var loaded = {};
   function showLogin() {
+    if (EMBED) { embedBlock(); return; }
     $('#appView').hidden = true; $('#logoutBtn').hidden = true; $('#loginView').hidden = false;
     $('#loginForm').password.focus();
   }
@@ -106,18 +144,25 @@
       inquiries = d.items; erpOn = !!d.erp; renderInquiries();
       $('#dNew').textContent = inquiries.filter(function (x) { return x.status === 'new'; }).length;
       goHashInquiry();
+      if (pendingNo) { var n = pendingNo; pendingNo = ''; focusInquiry(n, true); }
     });
   }
   // 알림 메일의 '관리자 화면에서 이 문의 보기' 링크(/admin/#inq-12) → 문의 탭에서 그 문의로 이동
   function goHashInquiry() {
     var m = /^#inq-(\d+)$/.exec(location.hash || ''); if (!m) return;
-    openTab('inq'); filter = 'all';
+    focusInquiry(m[1], true); history.replaceState(null, '', location.pathname + location.search);
+  }
+  // 그 번호의 문의로 이동 (loaded=false 면 목록을 새로 받은 뒤 — 알림센터에서 「열기」를 누를 때 방금 온 문의도 보이게)
+  var pendingNo = '';
+  function focusInquiry(no, loaded) {
+    var m = [0, String(no)];
+    if (!loaded) { pendingNo = m[1]; openTab('inq'); loadInquiries(); return; }
+    openTab('inq'); filter = 'all'; inqQuery = ''; $('#inqSearch').value = '';
     $$('#filters button').forEach(function (x) { x.classList.toggle('on', x.dataset.f === 'all'); });
     renderInquiries();
     var el = document.getElementById('inq-' + m[1]);
     if (!el) { alert('문의 #' + m[1] + '을(를) 찾지 못했습니다. 삭제되었거나 오래된 문의일 수 있습니다.'); }
     else { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 3000); }
-    history.replaceState(null, '', location.pathname);
   }
   window.addEventListener('hashchange', function () { if (inquiries.length) goHashInquiry(); else loadInquiries(); });
   var inqQuery = '';
@@ -144,7 +189,10 @@
     $('#inqList').innerHTML = rows.map(function (x) {
       var opts = Object.keys(STATUS).map(function (k) { return '<button type="button" data-st="' + k + '"' + (k === x.status ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + STATUS[k] + '</button>'; }).join('');
       var spec = (x.spec || []).map(function (r) { return '<div' + (r[0] === '방문 이력' ? ' class="wide"' : '') + '><small>' + esc(r[0]) + '</small><b>' + esc(r[1]) + '</b></div>'; }).join('');
-      var photos = (x.photos || []).map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="현장 사진 ' + (i + 1) + ' 크게 보기"><img src="' + esc(u) + '" alt="" loading="lazy"></a>'; }).join('');
+      var photos = (x.photos || []).map(function (u, i) {
+        if (EMBED) return '<a data-ph="' + esc(u) + '" href="#" target="_blank" rel="noopener" aria-label="현장 사진 ' + (i + 1) + ' 크게 보기"><img alt="" loading="lazy"></a>';   // 로그인 표로 받아 채움(hydratePhotos)
+        return '<a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="현장 사진 ' + (i + 1) + ' 크게 보기"><img src="' + esc(u) + '" alt="" loading="lazy"></a>';
+      }).join('');
       return '<article class="inq ' + esc(x.status) + '" id="inq-' + x.id + '">' +
         '<div><div class="who">#' + x.id + ' ' + esc(x.company || '(회사명 없음)') + ' · ' + esc(x.name) + '</div>' +
         '<div class="meta">' + esc(x.created_at) + ' · ' + esc(x.product || '-') + (x.photos && x.photos.length ? ' · 사진 ' + x.photos.length + '장' : '') + '</div></div>' +
@@ -154,22 +202,51 @@
         '<div class="body">' + esc(x.message) + '</div>' +
         (photos ? '<div class="iphotos">' + photos + '</div>' : '') + '</div>' +
         '<div class="inq-side"><label class="memo">내부 메모 <small>(고객에게 보이지 않음 · 입력 후 다른 곳을 누르면 저장)</small><textarea rows="2" data-memo="' + x.id + '" placeholder="예) 10/15 현장 방문 예정, 견적 1,800만원 제출">' + esc(x.memo || '') + '</textarea></label>' +
-        '<div class="acts"><a class="tel btn" href="tel:' + esc(x.phone) + '">' + PHONE_IC + esc(x.phone) + ' 전화</a>' +
+        '<div class="acts">' + quoteBtn(x) + '<a class="tel btn' + (EMBED ? ' ghost' : '') + '" href="tel:' + esc(x.phone) + '">' + PHONE_IC + esc(x.phone) + ' 전화</a>' +
         '<div class="seg" data-id="' + x.id + '" role="group" aria-label="처리 상태">' + opts + '</div>' +
         (x.email_sent ? '' : '<span class="warn">알림 메일 미발송' + (x.email_error ? ': ' + esc(x.email_error) : '') + '</span>') +
         erpTag(x) +
         moreMenu('<button type="button" class="del" data-del="' + x.id + '">완전히 지우기…</button>') +
         '</div></div></article>';
     }).join('');
+    if (EMBED) hydratePhotos();
   }
+  // 끼움 모드의 사진: 사진 주소는 로그인이 있어야 열려서, 로그인 표를 붙여 받은 뒤 화면에 걸어 줌 (같은 사진은 한 번만 받음)
+  var photoUrls = {};
+  function photoUrl(u) {
+    if (!photoUrls[u]) photoUrls[u] = embedToken().then(function (tok) {
+      if (!tok) throw new Error('no token');
+      return fetch(u, { headers: { Authorization: 'Bearer ' + tok }, credentials: 'omit' });
+    }).then(function (r) { if (!r.ok) throw new Error('photo ' + r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); });
+    return photoUrls[u];
+  }
+  function hydratePhotos() {
+    $$('#inqList a[data-ph]').forEach(function (a) {
+      var u = a.dataset.ph; a.removeAttribute('data-ph');
+      photoUrl(u).then(function (o) { a.href = o; var im = $('img', a); if (im) im.src = o; }, function () { delete photoUrls[u]; a.classList.add('bad'); a.title = '사진을 불러오지 못했습니다'; });
+    });
+  }
+  // 「견적으로 옮기기」 (끼움 모드만): 눌렀을 때 업무앱이 이 문의 1건을 가져가 견적 화면을 채움. 이미 견적이 된 문의는 「견적 열기」
+  function quoteBtn(x) {
+    if (!EMBED) return '';
+    var l = links[x.id];
+    if (l && l.quote_no) return '<span class="erp ok">견적 작성됨 · ' + esc(l.quote_no) + '</span><button type="button" class="btn ghost" data-quote="' + x.id + '" data-open="1">견적 열기</button>';
+    return '<button type="button" class="btn" data-quote="' + x.id + '">견적으로 옮기기</button>';
+  }
+  $('#inqList').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-quote]'); if (!b || !EMBED) return;
+    b.disabled = true; b.dataset.was = b.textContent; b.textContent = '옮기는 중…';
+    window.parent.postMessage({ type: 'gs-to-quote', id: +b.dataset.quote, open: b.dataset.open ? 1 : 0 }, '*');
+    setTimeout(function () { if (b.isConnected && b.disabled) { b.disabled = false; b.textContent = b.dataset.was; } }, 20000);
+  });
   // 업무앱이 바꾼 시각 (UTC ISO → 한국 M/D HH:MM)
   function erpWhen(iso) { var d = new Date(Date.parse(iso) + 9 * 3600e3); if (isNaN(d)) return ''; var t = d.toISOString(); return (+t.slice(5, 7)) + '/' + (+t.slice(8, 10)) + ' ' + t.slice(11, 16); }
   // 업무앱(견적 대기) 보내기 상태 — 연결 비밀값이 없으면 표시하지 않음
   function erpTag(x) {
-    if (!erpOn) return '';
-    if (x.erp_sent === 1) return '<span class="erp ok" title="' + esc(x.erp_at || '') + '">업무앱 견적 대기 등록' + (x.erp_id ? ' #' + esc(x.erp_id) : '') + '</span>';
-    var why = x.erp_sent === 0 ? '업무앱 보내기 실패' + (x.erp_error ? ': ' + esc(x.erp_error) : '') : '업무앱에 아직 안 보냄';
-    return '<span class="warn">' + why + '</span><button type="button" class="link" data-erp="' + x.id + '">업무앱으로 보내기</button>';
+    if (!erpOn || EMBED) return '';   // 끼움 모드: 업무앱 안이라 알림 표시는 필요 없음(알림센터 줄은 업무앱 쪽에서 봄)
+    if (x.erp_sent === 1) return '<span class="erp ok" title="' + esc(x.erp_at || '') + '">업무앱 알림 보냄</span>';
+    var why = x.erp_sent === 0 ? '업무앱 알림 실패' + (x.erp_error ? ': ' + esc(x.erp_error) : '') : '업무앱에 알림 아직 안 보냄';
+    return '<span class="warn">' + why + '</span><button type="button" class="link" data-erp="' + x.id + '">알림 다시 보내기</button>';
   }
   $('#inqList').addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-erp]'); if (!b) return;
@@ -178,7 +255,7 @@
       var it = inquiries.filter(function (x) { return x.id === id; })[0];
       if (it && 'erp_sent' in d) { it.erp_sent = d.erp_sent; it.erp_error = d.erp_error; it.erp_id = d.erp_id; it.erp_at = d.erp_at; }
       renderInquiries();
-    }, function () { b.disabled = false; b.textContent = '업무앱으로 보내기'; });
+    }, function () { b.disabled = false; b.textContent = '알림 다시 보내기'; });
   });
   $('#inqSearch').addEventListener('input', function () { inqQuery = this.value; renderInquiries(); });
   $('#inqList').addEventListener('focusout', function (e) {
@@ -1414,5 +1491,24 @@
   });
 
   /* ================= 시작 ================= */
-  api('/api/admin/me').then(function (d) { if (d.ok) showApp(); else showLogin(); }).catch(showLogin);
+  if (EMBED) {
+    // 업무앱이 보내는 말: 로그인 표(gs-token) · 탭 열기(gs-open) · 그 문의로(gs-focus) · 견적이 된 문의 목록(gs-links) · 옮기기 결과(gs-quote-result)
+    //  보낸 곳이 이 화면을 품은 부모일 때만 받음(서버가 부모를 업무앱으로 제한하므로 부모 = 업무앱)
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent) return;
+      var m = e.data; if (!m || typeof m !== 'object') return;
+      if (m.type === 'gs-token') tokFlush(typeof m.token === 'string' ? m.token : '');
+      else if (m.type === 'gs-open' && typeof m.tab === 'string') openTab(m.tab);
+      else if (m.type === 'gs-focus' && /^\d{1,15}$/.test(String(m.no))) focusInquiry(m.no);
+      else if (m.type === 'gs-links' && m.map && typeof m.map === 'object') { links = m.map; if (inquiries.length) renderInquiries(); }
+      else if (m.type === 'gs-quote-result') {
+        var b = $('#inqList [data-quote="' + (+m.id) + '"]');
+        if (b) { b.disabled = false; b.textContent = b.dataset.was || '견적으로 옮기기'; }
+        if (m.ok === false && m.error) alert(m.error);
+      }
+    });
+    api('/api/admin/me').then(function (d) { if (d.ok) { showApp(); window.parent.postMessage({ type: 'gs-ready' }, '*'); } else embedBlock(d.error); }).catch(function () { embedBlock(); });
+  } else {
+    api('/api/admin/me').then(function (d) { if (d.ok) showApp(); else showLogin(); }).catch(showLogin);
+  }
 })();

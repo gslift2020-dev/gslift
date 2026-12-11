@@ -23,6 +23,16 @@ function oldPath(path) {
   return path;
 }
 
+// 관리자 화면(/admin/…)은 업무앱 화면 안에만 끼울 수 있게 한다 (2026-12-11 — 안 가: 업무앱 「홈페이지」 메뉴가 이 화면을 그대로 보여줌)
+//  frame-ancestors = 이 화면을 품을 수 있는 곳: 자기 자신('self')과 업무앱 주소(비밀 값 ERP_ORIGIN). 그 밖의 사이트가 몰래 끼워 누르게 하는 것(클릭재킹)도 막힘
+async function adminAsset(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  const out = new Response(res.body, res);
+  const o = String(env.ERP_ORIGIN || '').replace(/\/+$/, '');
+  out.headers.set('content-security-policy', "frame-ancestors 'self'" + (/^https:\/\/[\w.-]+(:\d+)?$/.test(o) ? ' ' + o : ''));
+  return out;
+}
+
 const OOPS = '일시적인 오류가 발생했습니다. 전화(031-986-5345)로 연락 부탁드립니다.';
 
 export default {
@@ -37,6 +47,7 @@ export default {
       ctx.waitUntil(runImports(request, env).catch((e) => console.error('import', e)));
     }
     try {
+      if (path === '/admin' || path.startsWith('/admin/')) return await adminAsset(request, env);
       if (path === '/api/contact') return await handleContact(request, env, ctx);
       if (path === '/api/cases') return await publicCases(request, env);
       const cm = /^\/api\/cases\/(\d+)$/.exec(path);

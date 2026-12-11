@@ -7,7 +7,7 @@
 <title>관리자 | 거산리프트</title>
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/admin/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/admin/admin.css?v=1f02ca7e">
+<link rel="stylesheet" href="/admin/admin.css?v=bca05e56">
 </head>
 <body>
 
@@ -21,6 +21,9 @@
 <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
 </form>
 </main>
+
+<!-- 업무앱 안에 끼워 보일 때 로그인을 확인하지 못한 경우 (2026-12-11) -->
+<main id="embedMsg" class="login" hidden><div class="panel"><h1 class="h1">관리 화면을 열지 못했습니다</h1><p id="embedMsgText" role="status"></p></div></main>
 
 <!-- 관리 화면 (2026-11-23 안 B: 메뉴 5개 — 업무앱과 같은 '조용한 도구형') -->
 <div id="appView" class="shell" hidden>
@@ -358,6 +361,6 @@
 </main>
 </div>
 
-<script src="/admin/admin.js?v=eac5a229" defer></script>
+<script src="/admin/admin.js?v=839163a2" defer></script>
 </body>
 </html>

@@ -1,7 +1,11 @@
-// 홈페이지 견적 문의 → 거산 업무앱(geosan-erp)의 '홈페이지 문의(견적 대기)'로 1건 보내기
-// 약속: 프로젝트 지식 「연결 약속」 3번 (2026-11-13, 과장 결정: 견적 대기 목록까지만 자동, 기본 회사 거산리프트)
+// 홈페이지 견적 문의 → 거산 업무앱(geosan-erp)으로 「문의가 왔다」 신호 보내기
+// 약속: 프로젝트 지식 「연결 약속」 3번 (2026-11-13) — 2026-12-11 과장 「추천대로」로 바뀜:
+//   문의 원본은 홈페이지(D1)에 두고, 업무앱에는 짧은 신호(번호·회사·제품·위치)만 보내 알림센터 줄을 만든다.
+//   견적을 만들 때는 업무앱이 [견적으로 옮기기]에서 그 1건의 전체 내용(erpPayload)을 홈페이지에서 받아 간다.
 //
-// - 보내는 곳·열쇠는 Cloudflare 비밀값에만: ERP_INQ_URL(업무앱 받는 주소), ERP_INQ_SECRET(서명 열쇠). 저장소(공개)에는 없음
+// - 열쇠는 Cloudflare 비밀값에만: ERP_INQ_SECRET(서명 열쇠). 저장소(공개)에는 없음
+// - 보내는 주소: ERP_INQ_URL 이 있으면 그것, 없으면 업무앱 로그인 확인 주소(ERP_AUTH_URL)에서 만듦 (…/functions/v1/web-inquiry)
+//   → 예전처럼 주소 변수가 배포 때 지워져도 조용히 멈추지 않음(2026-11-13 이후 8건 누락의 원인)
 // - 서명: 헤더 x-gs-time(유닉스 초) · x-gs-sign = hex(HMAC-SHA256(열쇠, 시각 + "." + 본문))
 // - 같은 문의를 두 번 보내도 업무앱이 문의 번호(inquiry_no)로 막음 → '다시 보내기' 안전
 // - 비밀값이 없으면 보내지 않음(설정 전). 실패해도 문의 저장·알림 메일은 그대로
@@ -38,15 +42,37 @@ export function erpPayload(row, spec, photoCount) {
   };
 }
 
+// 「문의가 왔다」 신호 — 업무앱 알림센터 줄만 만든다 (이름·전화·내용은 보내지 않음)
+export function erpSignal(row, spec) {
+  return {
+    v: ERP_PAYLOAD_VERSION,
+    kind: 'signal',
+    source: 'gslift.kr',
+    inquiry_no: row.id,
+    received_at: String(row.created_at).replace(' ', 'T') + '+09:00',
+    company: row.company || '',
+    name: row.name || '',
+    product: row.product || '',
+    loc: (spec && spec.loc) || '',
+  };
+}
+
 async function hmacHex(secret, text) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
   return [...sig].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// 보낼 주소: ERP_INQ_URL > ERP_AUTH_URL(업무앱 Supabase 주소) + /functions/v1/web-inquiry
+export function erpUrl(env) {
+  if (env.ERP_INQ_URL) return String(env.ERP_INQ_URL);
+  if (env.ERP_AUTH_URL) return String(env.ERP_AUTH_URL).replace(/\/+$/, '') + '/functions/v1/web-inquiry';
+  return '';
+}
+
 export function erpConfigured(env) {
   // https만 (시험 서버용 http://localhost 는 허용)
-  return !!(env.ERP_INQ_URL && env.ERP_INQ_SECRET && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(env.ERP_INQ_URL));
+  return !!(env.ERP_INQ_SECRET && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(erpUrl(env)));
 }
 
 // 결과: { ok, skip?, id?, dup?, error? }
@@ -57,7 +83,7 @@ export async function sendToErp(env, payload) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10000);
   try {
-    const res = await fetch(env.ERP_INQ_URL, {
+    const res = await fetch(erpUrl(env), {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-gs-time': t, 'x-gs-sign': await hmacHex(env.ERP_INQ_SECRET, t + '.' + body) },
       body,
