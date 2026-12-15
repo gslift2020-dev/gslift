@@ -8264,6 +8264,34 @@
      "seenMax": "2026-12-11T08:18:19.42172+00:00"
     }
    ]
+  },
+  {
+   "id": "app-261124-05",
+   "cases": [
+    {
+     "title": "화물용 리프트(F/L) · 2톤 · 2STOP · 양방향 · 셔터",
+     "site": "서울 양천",
+     "body": "적재하중 2톤, 2개 층을 오르내리는 화물용 리프트입니다.\n\n출입은 한 층에서 앞·뒤로 드나드는 양방향이고, 출입문은 셔터입니다.",
+     "photos": [
+      "imports/app/261124-05-01.webp",
+      "imports/app/261124-05-02.webp",
+      "imports/app/261124-05-03.webp",
+      "imports/app/261124-05-04.webp",
+      "imports/app/261124-05-05.webp"
+     ],
+     "category": "fl",
+     "date": "2026-12",
+     "tags": [
+      "mezz",
+      "shutter",
+      "in",
+      "ramp"
+     ],
+     "note": "앱 현장 261124-05",
+     "visible": false,
+     "seenMax": "2026-12-15T05:45:28.866169+00:00"
+    }
+   ]
   }
  ]
 }
