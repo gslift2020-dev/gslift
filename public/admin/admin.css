@@ -497,3 +497,11 @@ body.embed a.bad{outline:1px dashed var(--red);outline-offset:-2px}
 /* 3D로 보기 통계 */
 .d3-kpis{margin-bottom:var(--s3)}.d3-kpis .kpi{background:var(--soft);border-color:transparent}.d3-s{font-weight:500;color:var(--ink-3);font-size:var(--fs-sm)}.d3-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 40px;margin:var(--s2) 0 var(--s3)}.d3-foot{margin:0}
 @media (max-width:760px){.d3-bars{grid-template-columns:minmax(0,1fr)}}
+/* 방문 기록: 날짜 고르기 · 합계를 눌러 모아 보기 (2026-12-23 안 A) */
+.vdates{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}.vdates input{width:auto}
+.vsums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s2)}
+.vsums button{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;cursor:pointer;color:var(--ink)}
+.vsums small{color:var(--muted);font-size:var(--fs-sm);font-weight:600}.vsums b{font-size:22px;font-feature-settings:"tnum" 1}
+.vsums .on{border-color:var(--gs);box-shadow:inset 0 0 0 1px var(--gs);background:var(--brand-bg)}.vsums .on b{color:var(--gs)}
+#vOnly{margin:0}#vMore{margin-top:var(--s3)}
+@media (max-width:760px){.vsums{grid-template-columns:repeat(2,minmax(0,1fr))}.vsums button:first-child{grid-column:1/-1}}

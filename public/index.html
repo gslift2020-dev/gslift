@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/s1.webp">
-<link rel="stylesheet" href="assets/style.css?v=3078faa1">
+<link rel="stylesheet" href="assets/style.css?v=9075d98a">
 <script>document.documentElement.classList.remove('no-js')</script>
 </head>
 <body>
@@ -25,7 +25,7 @@
 <div class="wrap">
 <a href="#top" class="logo" aria-label="거산리프트 홈"><img src="assets/img/logo.webp" alt="GSLIFT 거산리프트" width="600" height="256"></a>
 <nav class="nav" id="nav" aria-label="주 메뉴">
-<a href="#about">회사소개</a><a href="#products">제품소개</a><a href="#cases">설치사례</a><a href="#options">설치 옵션</a><a href="#process">제작·검사</a><a href="#video">동영상</a><a href="#faq">FAQ</a><a href="#contact">고객센터</a>
+<a href="#about">회사소개</a><a href="#products">제품소개</a><a href="/3d/" class="n3d" data-p3="Menu"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></svg>3D로 보기</a><a href="#cases">설치사례</a><a href="#options">설치 옵션</a><a href="#process">제작·검사</a><a href="#video">동영상</a><a href="#faq">FAQ</a><a href="#contact">고객센터</a>
 </nav>
 <a href="#contact" class="btn btn-blue cta" style="padding:12px 22px">견적 문의</a>
 <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -122,10 +122,10 @@
 <div class="wrap">
 <div class="sec-head rv"><div><span class="eyebrow">PRODUCTS</span><h2 class="h2">제품소개</h2></div><a href="#contact" style="font-weight:600">제품 상담하기 →</a></div>
 <div class="grid-cards prod-cards">
-<a href="#cases" data-cat="fl" class="card rv lift">
+<div class="card rv lift card3d">
 <div class="ph zoom"><img src="assets/img/prod_fl.webp" alt="공장 메자닌과 연결된 주황색 화물용 리프트 (F/L)" loading="lazy" width="1200" height="900"></div>
-<div class="body"><h3>화물용 리프트 (F/L)</h3><p>거산리프트 대표 제품. 공장·물류창고 층간 대용량 화물 운반</p><span class="more">설치사례 보기 →</span></div>
-</a>
+<div class="body"><h3>화물용 리프트 (F/L)</h3><p>거산리프트 대표 제품. 공장·물류창고 층간 대용량 화물 운반</p><a href="#cases" data-cat="fl" class="more cov">설치사례 보기 →</a><a href="/3d/" class="p3d" data-p3="Prod"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></svg>3D로 돌려 보기</a></div>
+</div>
 <a href="#cases" data-cat="tl" class="card rv lift">
 <div class="ph zoom"><img src="assets/img/prod_tl.webp" alt="테이블 리프트 (T/L)" loading="lazy" width="1200" height="900"></div>
 <div class="body"><h3>테이블 리프트 (T/L)</h3><p>시저 구조로 작업 높이 조절, 도크 상하차·작업대 겸용</p><span class="more">설치사례 보기 →</span></div>
@@ -399,6 +399,7 @@
 <p class="full from3d" id="from3d" role="status" hidden>3D에서 고르신 사양을 아래에 채워 두었습니다. 다른 점은 고쳐 주세요. 성함과 연락처를 적고 보내시면 됩니다.</p>
 <fieldset class="full spec-set">
 <legend>원하시는 리프트 사양 <small>아는 것만 고르세요. 모르면 비워두셔도 됩니다.</small></legend>
+<a href="/3d/" class="f3d" id="f3d" data-p3="Form"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></svg></span><span class="tx"><b>사양이 어려우면 3D로 보면서 고르세요</b>층수·문·크기를 바꿔 보고 「이 사양으로 견적 문의」를 누르면 아래 칸이 저절로 채워집니다. 적으신 내용은 그대로 남습니다.</span><span class="ar" aria-hidden="true">→</span></a>
 <div class="spec-grid">
 <label>전체 정지 층수<select name="stops"><option value="">모름 / 상담 후 결정</option><option>2개 층</option><option>3개 층</option><option>4개 층</option><option>5개 층</option><option>6개 층</option><option>7개 층</option><option>8개 층 이상</option></select><small class="hint">리프트가 멈추는 층의 전체 개수입니다. 예) 1·2·3층에 모두 서면 3개 층</small></label>
 <button type="button" class="spec-toggle wide" id="specToggle" aria-expanded="false" aria-controls="specMore"><span class="st-t">리프트 사양 자세히 적기<small>선택 · 하중·출입방향·높이·설치 준비 등</small></span><span class="st-a" aria-hidden="true">▾</span></button>
@@ -485,7 +486,7 @@
 <button type="button" class="to-top" id="toTop" aria-label="맨 위로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <script src="assets/track.js?v=c8c03332" defer></script>
 <script src="assets/cases-static.js?v=62ed638e"></script>
-<script src="assets/main.js?v=ed8212b6" defer></script>
+<script src="assets/main.js?v=e83a9765" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "33714223118f4d4eb58afc836328272c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -1,7 +1,7 @@
 // 방문자 통계 (직접 집계)
 // - 페이지를 열면 홈페이지 track.js 가 /api/hit 로 신호를 보냄 { p: 주소, r: 이전 페이지, v: 방문번호, f: 방문의 첫 페이지면 1 }
 // - 날짜별 합계 (400일 보관): 같은 날 같은 기기는 방문자 1명 (IP는 저장하지 않고, 날짜가 섞인 암호화 값만 → 다음 날이면 연결 불가)
-// - 방문 1건 기록 (visits, 90일 보관): 시각·경로·검색어·광고 이름표·첫 페이지·본 페이지·기기·시도·문의 번호
+// - 방문 1건 기록 (visits, 400일 보관 — 2026-12-23 과장 결정, 전에는 90일): 시각·경로·검색어·광고 이름표·첫 페이지·본 페이지·기기·시도·문의 번호
 //   방문번호는 브라우저가 만든 무작위 값(30분 동안 아무 페이지도 안 보면 새 번호) → 사람을 알아볼 수 없음
 // - 직원(관리자 로그인 중·로그인한 적 있는 기기·?gs_staff=1·회사 인터넷)과 로봇 의심(데이터센터 접속망·자동 프로그램)은
 //   방문 1건 기록에는 남기되(관리자 화면에서 기본 숨김) 날짜별 합계에는 넣지 않음. 전화·견적 문의를 하면 사람으로 봄
@@ -10,7 +10,7 @@
 //   (설정 기억이 5분 지났을 때만 +2줄 읽기)
 import { json, kst, ensureSchema, clean } from './util.js';
 
-export const VISIT_DAYS = 90; // 방문 1건 기록 보관 기간
+export const VISIT_DAYS = 400; // 방문 1건 기록 보관 기간
 
 // 유입 경로: 홍보물·광고 주소의 ?utm_source= 이름표 → 네이버 광고 자동 표시 → 이전 페이지 → 앱 종류 순으로 판단
 // (홈페이지 track.js 도 같은 순서로 판단해서 문의에 붙여 보냄)
@@ -407,7 +407,7 @@ async function pageLabeler(env, paths) {
   };
 }
 
-// 오래된 기록 정리: 날짜별 합계는 400일, 방문 1건 기록은 90일 지나면 삭제 (합계는 남음)
+// 오래된 기록 정리: 날짜별 합계와 방문 1건 기록 모두 400일 지나면 삭제
 // 관리자 화면을 열 때만, 서버 1대당 6시간에 한 번 → 방문자 쪽 부담 없음
 let cleanedAt = 0;
 async function cleanup(env, dayAgo) {
@@ -470,25 +470,64 @@ export function classify(r, nets) {
   return { cls: 'human', why: '' };
 }
 
-// 관리자 '최근 방문' 목록: range = today | yesterday | 7d. 고른 기간의 줄만 읽음 (최대 500줄)
+// 관리자 '방문 기록' 목록 (2026-12-23 기간 넓힘·모아보기)
+//   range = today | yesterday | 7d | month | lastmonth | 90d | custom(from·to, 하루 단위 400일까지)
+//   only  = tel(전화번호 누름) | inq(문의) | btn(견적 버튼) | form(양식 입력) → 그 손님들만 / src = 경로 / bot·staff = 1 이면 숨김
+//   합계(sums)는 고른 기간의 사람 방문 전체에서 셈(only·경로로 거르기 전). 목록은 200건씩(offset)
+//   고른 기간의 줄만 읽음: 읽는 줄 = 그 기간의 방문 건수 + 문의 건수
+export const PAGE_VISITS = 200;
+const ONLY = { tel: (r) => r.acts & 2, inq: (r) => r.inquiry_id, btn: (r) => r.acts & 4, form: (r) => r.acts & 8 };
+export function visitRange(q, today = kst().slice(0, 10)) {
+  const add = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(Date.parse(v + 'T00:00:00Z')) && add(v, 0) === v ? v : '');
+  switch (q.get('range')) {
+    case 'yesterday': return [add(today, -1), add(today, -1)];
+    case '7d': return [add(today, -6), today];
+    case 'month': return [today.slice(0, 8) + '01', today];
+    case 'lastmonth': { const e = add(today.slice(0, 8) + '01', -1); return [e.slice(0, 8) + '01', e]; }
+    case '90d': return [add(today, -89), today];
+    case 'custom': {
+      let a = day(q.get('from')), b = day(q.get('to')); if (!a && !b) break;
+      a = a || b; b = b || a; if (a > b) [a, b] = [b, a];
+      const old = add(today, -VISIT_DAYS); return [a < old ? old : a, b > today ? today : b];
+    }
+  }
+  return [today, today];
+}
 export async function visitsAdmin(request, env) {
   await ensureSchema(env);
-  const range = new URL(request.url).searchParams.get('range');
-  const dayAgo = (n) => kst(-n * 864e5).slice(0, 10);
-  const [a, b] = range === 'yesterday' ? [dayAgo(1), dayAgo(1)] : range === '7d' ? [dayAgo(6), dayAgo(0)] : [dayAgo(0), dayAgo(0)];
-  const [{ results }, L] = await Promise.all([
+  const q = new URL(request.url).searchParams;
+  const [a, b] = visitRange(q);
+  const only = Object.hasOwn(ONLY, q.get('only') || '') ? q.get('only') : '', src = q.get('src') || '';
+  const offset = Math.max(0, parseInt(q.get('offset'), 10) || 0);
+  const [{ results }, L, inqN] = await Promise.all([
     env.DB.prepare(
-      'SELECT id, at, src, kw, adkw, ad, ref, landing, pages, plist, mobile, region, inquiry_id, net, ua, who, bot, why, mark, dwell, scroll, acts, d3, vn, f_at, f_src, f_kw, f_adkw, f_pre, uid FROM visits WHERE day >= ? AND day <= ? ORDER BY at DESC LIMIT 500'
+      'SELECT id, at, src, kw, adkw, ad, ref, landing, pages, plist, mobile, region, inquiry_id, net, ua, who, bot, why, mark, dwell, scroll, acts, d3, vn, f_at, f_src, f_kw, f_adkw, f_pre, uid FROM visits WHERE day >= ? AND day <= ? ORDER BY at DESC'
     ).bind(a, b).all(),
     readLists(env),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM inquiries WHERE created_at >= ? AND created_at < ?').bind(a, b + '~').first(),
   ]);
   const nets = L.statsBotNets.map((x) => x.net);
-  const label = await pageLabeler(env, results.flatMap((r) => String(r.plist || r.landing || '').split('\n')));
-  const items = results.map((r) => {
+  const sums = { all: 0, tel: 0, inq: 0, btn: 0, form: 0, mobile: 0, check: 0, bot: 0, staff: 0, inqAll: inqN ? inqN.n : 0 };
+  const srcs = {}, list = [];
+  for (const r of results) {
+    const c = classify(r, nets), name = ALIAS[r.src] || r.src, person = c.cls === 'human' || c.cls === 'check';
+    if (person) {
+      sums.all++; if (r.mobile) sums.mobile++; if (c.cls === 'check') sums.check++;
+      for (const k in ONLY) if (ONLY[k](r)) sums[k]++;
+    } else sums[c.cls]++;
+    // 모아보기(only)는 합계와 같은 손님만: 사람 방문
+    if (only ? !(person && ONLY[only](r)) : (c.cls === 'bot' && q.get('bot') === '1') || (c.cls === 'staff' && q.get('staff') === '1')) continue;
+    srcs[name] = (srcs[name] || 0) + 1;
+    if (src && name !== src) continue;
+    list.push([r, c, name]);
+  }
+  const page = list.slice(offset, offset + PAGE_VISITS);
+  const label = await pageLabeler(env, page.flatMap(([r]) => String(r.plist || r.landing || '').split('\n')));
+  const items = page.map(([r, c, name]) => {
     const plist = String(r.plist || r.landing || '').split('\n').filter(Boolean);
-    const c = classify(r, nets);
     return {
-      id: r.id, at: r.at, src: ALIAS[r.src] || r.src,
+      id: r.id, at: r.at, src: name,
       kw: r.kw || (r.src === '구글 검색' ? '(구글: 검색어 비공개)' : ''),
       adkw: r.adkw || '', ad: r.ad || '', ref: r.ref || '',
       landing: { path: r.landing, label: label(r.landing || '/') },
@@ -501,7 +540,7 @@ export async function visitsAdmin(request, env) {
       first: r.f_at ? { at: r.f_at, src: ALIAS[r.f_src] || r.f_src || '', kw: r.f_kw || '', adkw: r.f_adkw || '' } : null,
     };
   });
-  return json({ ok: true, from: a, to: b, items, more: results.length >= 500 });
+  return json({ ok: true, from: a, to: b, only, sums, srcs: Object.keys(srcs).map((k) => ({ src: k, n: srcs[k] })).sort((x, y) => y.n - x.n), total: list.length, offset, items, more: offset + items.length < list.length });
 }
 
 // 관리자: 같은 손님(같은 브라우저 uid)의 방문 모두 보기 — 누를 때만.

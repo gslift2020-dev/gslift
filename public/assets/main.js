@@ -670,6 +670,26 @@
     $$('input[name=w], input[name=d], input[name=h]', form).forEach(function (i) {
       i.addEventListener('input', function () { i.value = i.value.replace(/[^0-9]/g, ''); });
     });
+    // 양식 옆 「3D로 보면서 고르세요」: 3D에 다녀와도 적어 둔 글이 남게 이 탭 안에만 잠깐 적어 둠(돌아와 채우면 바로 지움, 사진은 담지 못함)
+    var KEEP = ['company', 'name', 'phone', 'email', 'product', 'loc', 'message', 'load', 'stops', 'travel', 'place', 'hole', 'pit', 'outDoor', 'inDoor', 'cargo', 'w', 'd', 'h'];
+    var to3d = $('#f3d');
+    if (to3d) to3d.addEventListener('click', function () {
+      var o = {}; KEEP.forEach(function (k) { if (form.elements[k] && form.elements[k].value) o[k] = form.elements[k].value; });
+      var dr = $('.dir-opt input:checked', form); if (dr) o.dir = dr.value;
+      if (form.elements.agree.checked) o.agree = 1; if (shots.length) o.shots = shots.length;
+      try { sessionStorage.setItem('gs_form', JSON.stringify(o)); } catch (e) {}
+    });
+    (function () {
+      var o = null; try { o = JSON.parse(sessionStorage.getItem('gs_form') || 'null'); sessionStorage.removeItem('gs_form'); } catch (e) {}
+      if (!o || typeof o !== 'object') return;
+      var f = form.elements;
+      function back(k) { if (f[k] && o[k] != null) f[k].value = String(o[k]); }
+      KEEP.forEach(back);
+      if (o.dir) $$('.dir-opt input', form).forEach(function (i) { i.checked = i.value === o.dir; });
+      if (o.agree) f.agree.checked = true;
+      syncDir(); syncIndoor(); back('hole'); back('pit'); syncIndoor();
+      if (o.shots) say('고르셨던 사진 ' + o.shots + '장은 다시 골라 주세요. 나머지 적으신 내용은 그대로 있습니다.');
+    })();
     // 3D 화면(/3d/)에서 고른 사양을 양식에 채움 — 손님이 직접 고른 것만 넘어옴(같은 탭 안에서만, 주소에는 안 남음). 서버·DB 와 무관
     if (params.get('from') === '3d') (function () {
       var v = null; try { v = JSON.parse(sessionStorage.getItem('gs_3d') || 'null'); sessionStorage.removeItem('gs_3d'); } catch (e) {}

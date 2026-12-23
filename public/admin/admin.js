@@ -937,8 +937,8 @@
           '<div class="wa">' + (fmtDwell(v.dwell) || '0초') + ' · 첫 페이지 스크롤 ' + v.scroll + '%' + (acts ? ' <span class="vacts">' + acts + '</span>' : '') + '</div></li>';
       }).join('');
       inner.innerHTML = '<div class="ph-head"><h2>이 손님의 방문 <small>(' + mdOf(d.from) + '~' + mdOf(d.to) + ' · 같은 기기·같은 브라우저만)</small></h2><button type="button" class="link" data-close>닫기 ✕</button></div>' +
-        (rows ? '<ol class="wlist">' + rows + '</ol>' : '<p class="empty">남아 있는 방문 기록이 없습니다. (방문별 기록은 90일 보관)</p>') +
-        '<p class="hint">방문별 기록은 90일 보관이라 그보다 오래된 방문은 안 보입니다. 회사 PC로 보고 휴대폰으로 문의한 경우처럼 기기·브라우저가 다르면 다른 손님으로 잡힙니다.</p>';
+        (rows ? '<ol class="wlist">' + rows + '</ol>' : '<p class="empty">남아 있는 방문 기록이 없습니다. (방문별 기록은 400일 보관)</p>') +
+        '<p class="hint">방문별 기록은 400일 보관이라 그보다 오래된 방문은 안 보입니다. 회사 PC로 보고 휴대폰으로 문의한 경우처럼 기기·브라우저가 다르면 다른 손님으로 잡힙니다.</p>';
     });
   }
   document.addEventListener('click', function (e) {
@@ -1068,24 +1068,38 @@
   });
   $('#d3Body').addEventListener('click', function (e) { if (e.target.id === 'd3More') { d3.all = !d3.all; draw3d(); } });
   /* ---- 최근 방문 (방문 1건씩) ---- */
-  var vRange = 'today', vItems = [], vReq = 0;
-  function loadVisits() {
-    var my = ++vReq;
-    $('#vList').innerHTML = '<p class="empty">불러오는 중…</p>';
-    api('/api/admin/visits?range=' + vRange).then(function (d) {
+  var vRange = 'today', vItems = [], vReq = 0, vOnly = '', vData = null;
+  var SUM = [['', '사람 방문', 'all'], ['tel', '전화번호 누름', 'tel'], ['inq', '문의한 방문', 'inq'], ['btn', '견적 버튼 누름', 'btn'], ['form', '양식 입력 시작', 'form']];
+  function loadVisits(more) {
+    var my = ++vReq, q = '?range=' + vRange;
+    if (vRange === 'custom') { if (!$('#vFrom').value && !$('#vTo').value) return; q += '&from=' + $('#vFrom').value + '&to=' + $('#vTo').value; }
+    if (vOnly) q += '&only=' + vOnly;
+    if ($('#vSrc').value) q += '&src=' + encodeURIComponent($('#vSrc').value);
+    if ($('#vHideBot').checked) q += '&bot=1';
+    if ($('#vHideStaff').checked) q += '&staff=1';
+    if (more) q += '&offset=' + vItems.length; else $('#vList').innerHTML = '<p class="empty">불러오는 중…</p>';
+    api('/api/admin/visits' + q).then(function (d) {
       if (my !== vReq) return;
       if (!d.ok) { $('#vList').innerHTML = '<p class="empty">' + esc(d.error || '불러오지 못했습니다.') + '</p>'; return; }
-      vItems = d.items;
-      // 경로 고르기 칸: 이 기간에 있는 경로만, 많은 순
-      var cnt = {};
-      vItems.forEach(function (v) { cnt[v.src] = (cnt[v.src] || 0) + 1; });
-      var sel = $('#vSrc'), cur = sel.value;
-      sel.innerHTML = '<option value="">전체 (' + vItems.length + ')</option>' + Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })
-        .map(function (k) { return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(k) + ' (' + cnt[k] + ')</option>'; }).join('');
-      if (cur && !cnt[cur]) sel.value = '';
-      drawVisits(d.more);
+      vItems = more ? vItems.concat(d.items) : d.items; vData = d;
+      // 경로 고르기 칸: 이 기간에 있는 경로만, 많은 순 (고른 경로가 이 기간에 없어도 남겨 둠 — 그래야 왜 비었는지 보임)
+      var sel = $('#vSrc'), cur = sel.value, all = d.srcs.reduce(function (n, x) { return n + x.n; }, 0);
+      if (cur && !d.srcs.some(function (x) { return x.src === cur; })) d.srcs.push({ src: cur, n: 0 });
+      sel.innerHTML = '<option value="">전체 (' + all + ')</option>' + d.srcs.map(function (x) { return '<option value="' + esc(x.src) + '"' + (x.src === cur ? ' selected' : '') + '>' + esc(x.src) + ' (' + x.n + ')</option>'; }).join('');
+      drawSums(d); drawVisits();
     });
   }
+  function drawSums(d) {
+    $('#vSpan').textContent = d.from === d.to ? md(d.from) : md(d.from) + ' ~ ' + md(d.to) + (d.from.slice(0, 4) !== d.to.slice(0, 4) ? ' (' + d.from.slice(0, 4) + '~' + d.to.slice(0, 4) + ')' : '');
+    $('#vSums').innerHTML = SUM.map(function (x) { return '<button type="button" data-only="' + x[0] + '" aria-pressed="' + (vOnly === x[0]) + '"' + (vOnly === x[0] ? ' class="on"' : '') + '><small>' + x[1] + '</small><b>' + d.sums[x[2]] + '</b></button>'; }).join('');
+    var t = '숫자를 누르면 그 손님들만 아래에 모아 보입니다.', nm = SUM.filter(function (x) { return x[0] === vOnly; })[0][1];
+    if (vOnly) t = '<b>「' + nm + '」 ' + d.sums[vOnly] + '건</b>만 보는 중 · <button type="button" class="link" data-only="">전체 보기</button>';
+    if (vOnly === 'tel') t += '<br>휴대폰에서 번호를 누른 것만 잡힙니다(실제로 통화했는지는 모름). PC로 보고 직접 건 전화와 지도에서 건 전화는 안 잡힙니다. 2026년 11월 3일부터 기록했습니다.';
+    if (vOnly === 'inq' && d.sums.inqAll !== d.sums.inq) t += '<br>이 기간에 접수된 문의는 모두 ' + d.sums.inqAll + '건입니다. 방문 기록이 남지 않는 브라우저이거나 직원이 넣은 문의는 여기에 안 나옵니다.';
+    $('#vOnly').innerHTML = t;
+  }
+  function pickOnly(e) { var b = e.target.closest('[data-only]'); if (!b) return; vOnly = b.dataset.only; $('#vSrc').value = ''; loadVisits(); }
+  $('#vSums').addEventListener('click', pickOnly); $('#vOnly').addEventListener('click', pickOnly);
   function isAd(src) { return /광고$/.test(src); }
   function fmtDwell(sec) { if (!sec) return ''; if (sec < 60) return sec + '초'; var m = Math.floor(sec / 60), r = sec % 60; return m + '분' + (r ? ' ' + r + '초' : ''); }
   var ACT = [[16, '사례 구역 봄'], [1, '사례'], [2, '전화'], [32, '견적 구역 봄'], [4, '견적 버튼'], [8, '견적 양식']];
@@ -1100,18 +1114,11 @@
     if (v.vn > 1 && v.uid) h += '<button type="button" class="link vwho" data-uid="' + esc(v.uid) + '" data-from="' + esc((v.first ? v.first.at : v.at).slice(0, 10)) + '">이 손님 방문 모두 보기</button>';
     return h;
   }
-  function drawVisits(more) {
-    var f = $('#vSrc').value, hideBot = $('#vHideBot').checked, hideStaff = $('#vHideStaff').checked;
-    var bySrc = vItems.filter(function (v) { return !f || v.src === f; });
-    var c = { human: 0, bot: 0, check: 0, staff: 0 };
-    bySrc.forEach(function (v) { c[v.cls]++; });
-    var list = bySrc.filter(function (v) { return !(hideBot && v.cls === 'bot') && !(hideStaff && v.cls === 'staff'); });
-    var ppl = bySrc.filter(function (v) { return v.cls === 'human' || v.cls === 'check'; });
-    var inq = ppl.filter(function (v) { return v.inquiry; }).length, mob = ppl.filter(function (v) { return v.mobile; }).length;
-    $('#vSum').innerHTML = bySrc.length ? '<b>사람 ' + ppl.length + '건</b>' + (c.check ? ' (확인 필요 ' + c.check + ')' : '') + ' · 휴대폰 ' + mob + ' · PC ' + (ppl.length - mob) + (inq ? ' · 문의 ' + inq + '건' : '') +
-      ' <span class="vx">· 로봇 의심 ' + c.bot + ' · 직원 ' + c.staff + (more ? ' · 최근 500건만' : '') + '</span>' : '';
-    if (!list.length) { $('#vList').innerHTML = '<p class="empty">' + (vItems.length ? '보여 줄 방문이 없습니다. (위 거르기·숨기기 설정 확인)' : '이 기간의 방문 기록이 없습니다.') + '</p>'; return; }
-    var many = vRange === '7d';
+  function drawVisits() {
+    var d = vData, c = d.sums, list = vItems;
+    $('#vSum').innerHTML = c.all || c.bot || c.staff ? '<b>사람 ' + c.all + '건</b>' + (c.check ? ' (확인 필요 ' + c.check + ')' : '') + ' · 휴대폰 ' + c.mobile + ' · PC ' + (c.all - c.mobile) + ' <span class="vx">· 로봇 의심 ' + c.bot + ' · 직원 ' + c.staff + '</span>' : '';
+    if (!list.length) { $('#vList').innerHTML = '<p class="empty">' + (c.all || c.bot || c.staff ? '보여 줄 방문이 없습니다. (위 거르기·숨기기 설정 확인)' : '이 기간의 방문 기록이 없습니다.') + '</p>'; return; }
+    var many = d.from !== d.to;
     $('#vList').innerHTML = '<table class="vtbl"><thead><tr><th>시각</th><th>경로</th><th>검색어 · 광고 이름표</th><th>처음 들어온 페이지</th><th>본 페이지</th><th>행동</th><th>기기 · 접속망</th><th>지역</th><th>판정 · 문의</th></tr></thead><tbody>' +
       list.map(function (v) {
         var t = v.at.slice(11, 16), dd = (+v.at.slice(5, 7)) + '/' + (+v.at.slice(8, 10));
@@ -1143,16 +1150,19 @@
           '<td data-l="기기">' + dev + '</td>' +
           '<td class="vnw" data-l="지역">' + (esc(v.region) || '<span class="vno">-</span>') + '</td>' +
           '<td data-l="판정">' + (judge || inqB || btns ? judge + inqB + (btns ? '<span class="vbtns">' + btns + '</span>' : '') : '<span class="vno">-</span>') + '</td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table>' + (d.more ? '<button type="button" class="btn ghost" id="vMore">더 보기 (' + list.length + ' / ' + d.total + '건)</button>' : '');
   }
   $$('#vRange button').forEach(function (b) {
     b.addEventListener('click', function () {
-      vRange = b.dataset.r; $$('#vRange button').forEach(function (x) { x.classList.toggle('on', x === b); }); loadVisits();
+      vRange = b.dataset.r; $$('#vRange button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('#vDates').hidden = vRange !== 'custom';
+      if (vRange === 'custom' && vData && !$('#vFrom').value) { $('#vFrom').value = vData.from; $('#vTo').value = vData.to; }
+      $('#vSrc').value = ''; loadVisits();
     });
   });
-  $('#vSrc').addEventListener('change', function () { drawVisits(false); });
-  $('#vHideBot').addEventListener('change', function () { drawVisits(false); });
-  $('#vHideStaff').addEventListener('change', function () { drawVisits(false); });
+  $('#vDates').addEventListener('submit', function (e) { e.preventDefault(); loadVisits(); });
+  ['#vSrc', '#vHideBot', '#vHideStaff'].forEach(function (id) { $(id).addEventListener('change', function () { loadVisits(); }); });
+  $('#vList').addEventListener('click', function (e) { if (e.target.id === 'vMore') { e.target.disabled = true; loadVisits(true); } });
   // 판정 고치기 · 접속망을 로봇으로 처리
   $('#vList').addEventListener('click', function (e) {
     var m = e.target.closest('[data-mark]'), n = e.target.closest('[data-addnet]');

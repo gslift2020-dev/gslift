@@ -74,7 +74,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS visit_uniq (day TEXT NOT NULL, h TEXT NOT NULL, mobile INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, h))`,
   `CREATE TABLE IF NOT EXISTS visit_pages (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))`,
   `CREATE TABLE IF NOT EXISTS visit_refs (day TEXT NOT NULL, src TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, src))`,
-  // 방문 1건(30분 안에 이어 본 페이지 묶음) = 1줄. IP는 저장하지 않음. 90일 뒤 삭제 (src/stats.js)
+  // 방문 1건(30분 안에 이어 본 페이지 묶음) = 1줄. IP는 저장하지 않음. 400일 뒤 삭제 (src/stats.js VISIT_DAYS)
   `CREATE TABLE IF NOT EXISTS visits (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     vid TEXT NOT NULL,
