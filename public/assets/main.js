@@ -670,6 +670,26 @@
     $$('input[name=w], input[name=d], input[name=h]', form).forEach(function (i) {
       i.addEventListener('input', function () { i.value = i.value.replace(/[^0-9]/g, ''); });
     });
+    // 3D 화면(/3d/)에서 고른 사양을 양식에 채움 — 손님이 직접 고른 것만 넘어옴(같은 탭 안에서만, 주소에는 안 남음). 서버·DB 와 무관
+    if (params.get('from') === '3d') (function () {
+      var v = null; try { v = JSON.parse(sessionStorage.getItem('gs_3d') || 'null'); sessionStorage.removeItem('gs_3d'); } catch (e) {}
+      if (!v) return;
+      var f = form.elements, n = 0;
+      function put(k) {
+        var el = f[k]; if (!el || v[k] == null || v[k] === '') return;
+        el.value = String(v[k]).slice(0, 100); if (el.value) n++; // 목록에 없는 값이면 빈 칸으로 남음
+      }
+      ['stops', 'load', 'travel', 'place', 'outDoor', 'inDoor', 'cargo', 'w', 'd', 'h'].forEach(put);
+      if (v.message && f.message && !f.message.value) f.message.value = String(v.message).slice(0, 300); // 3개 층부터: 층별 높이
+      if (v.dir) $$('.dir-opt input', form).forEach(function (i) { if (i.value === v.dir) { i.checked = true; n++; } });
+      syncDir(); syncIndoor();
+      if (v.hole && placeSel && placeSel.value === '건물 실내') put('hole');
+      if (v.pit) { if (indoorSet) indoorSet.hidden = false; put('pit'); }
+      if (!n) return;
+      var sm = $('#specMore'), st = $('#specToggle');
+      if (st && sm && st.getAttribute('aria-expanded') !== 'true') st.click(); // 접혀 있던 「자세히 적기」를 펼침(휴대폰)
+      var note3d = $('#from3d'); if (note3d) note3d.hidden = false;
+    })();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var f = form.elements;
@@ -679,7 +699,7 @@
       if (!f.agree.checked) { mark('agree'); return say('개인정보 수집·이용에 동의해 주세요.', 'err'); }
       mark(null);
       var fd = new FormData();
-      ['company', 'name', 'phone', 'email', 'product', 'loc', 'message', 'gs_hp', 'dir', 'load', 'stops', 'travel', 'place', 'hole', 'pit', 'cargo', 'w', 'd', 'h'].forEach(function (k) { if (f[k]) fd.append(k, f[k].value); });
+      ['company', 'name', 'phone', 'email', 'product', 'loc', 'message', 'gs_hp', 'dir', 'load', 'stops', 'travel', 'place', 'hole', 'pit', 'outDoor', 'inDoor', 'cargo', 'w', 'd', 'h'].forEach(function (k) { if (f[k]) fd.append(k, f[k].value); });
       fd.append('agree', f.agree.checked ? 'true' : 'false');
       if (window.GSTrack) { fd.append('src', window.GSTrack.src()); fd.append('vid', window.GSTrack.vid()); if (window.GSTrack.kw) fd.append('kw', window.GSTrack.kw()); if (window.GSTrack.u) fd.append('u', window.GSTrack.u()); if (window.GSTrack.staff && window.GSTrack.staff()) fd.append('staff', '1'); }
       shots.forEach(function (sh, i) { fd.append('photos', sh.blob, 'photo' + (i + 1) + '.jpg'); });

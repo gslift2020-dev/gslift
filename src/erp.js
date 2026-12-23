@@ -13,7 +13,7 @@ import { specRows, visitLine } from './contact.js';
 import { srcLabel } from './stats.js';
 
 export const ERP_PAYLOAD_VERSION = 1;
-const SPEC_KEYS = ['dir', 'load', 'stops', 'travel', 'place', 'hole', 'pit', 'cargo', 'w', 'd', 'h'];
+const SPEC_KEYS = ['dir', 'load', 'stops', 'travel', 'place', 'hole', 'pit', 'outDoor', 'inDoor', 'cargo', 'w', 'd', 'h'];
 
 // 업무앱으로 보낼 내용 (row: inquiries 한 줄, spec: 파싱한 spec, photoCount: 첨부 사진 수)
 export function erpPayload(row, spec, photoCount) {

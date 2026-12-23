@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/s1.webp">
-<link rel="stylesheet" href="assets/style.css?v=3b1669f8">
+<link rel="stylesheet" href="assets/style.css?v=3078faa1">
 <script>document.documentElement.classList.remove('no-js')</script>
 </head>
 <body>
@@ -58,6 +58,7 @@
 <img src="assets/img/s6.webp" alt="공장 실내에 설치한 회색 화물용 리프트" loading="lazy" width="1200" height="1500">
 <img src="assets/img/s4.webp" alt="건물 외벽에 설치된 투명 패널 리프트" loading="lazy" width="1200" height="1500">
 <div class="shade"></div>
+<a href="/3d/" class="s3d"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></svg>3D로 보기<span aria-hidden="true">→</span></a>
 <div class="cap">
 <div><span class="tag" id="slTag">화물용 리프트</span><div class="ttl" id="slTitle">공장 내부 · 다층 운반</div></div>
 <div class="ctrl"><button type="button" class="prev" aria-label="이전 사진"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" class="next" aria-label="다음 사진"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
@@ -395,6 +396,7 @@
 <label class="up-drop" id="upDrop"><input type="file" name="photosPick" accept="image/*" multiple><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><b>사진이 없어도 문의하실 수 있습니다</b><span>설치할 자리 사진이 있으면 더 정확한 견적을 드립니다 · 눌러서 고르기 또는 끌어다 놓기</span></label>
 <div class="up-list" id="upList"></div>
 </div>
+<p class="full from3d" id="from3d" role="status" hidden>3D에서 고르신 사양을 아래에 채워 두었습니다. 다른 점은 고쳐 주세요. 성함과 연락처를 적고 보내시면 됩니다.</p>
 <fieldset class="full spec-set">
 <legend>원하시는 리프트 사양 <small>아는 것만 고르세요. 모르면 비워두셔도 됩니다.</small></legend>
 <div class="spec-grid">
@@ -413,6 +415,8 @@
 <label>바닥 피트(구덩이)<select name="pit"><option value="">모름 / 상담 후 결정</option><option>이미 파 놓음</option><option>아직 없음 (파야 함)</option><option>공사 중</option><option>피트 없이 설치하고 싶음</option></select><small class="hint">리프트 바닥을 1층 바닥(외부는 지면) 높이에 맞추려고 파는 구덩이</small></label>
 </div>
 </div>
+<label>외부 도어<select name="outDoor"><option value="">모름 / 상담 후 결정</option><option>양개도어</option><option>셔터</option><option>자동도어</option><option>강화도어</option></select></label>
+<label>카 문<select name="inDoor"><option value="">모름 / 상담 후 결정</option><option>양개도어</option><option>셔터</option><option>자동도어</option><option>봉셔터</option></select></label>
 <label class="wide">주로 싣는 물건<input type="text" name="cargo" maxlength="100" placeholder="예) 팔레트, 롤테이너, 원자재, 대차 등"></label>
 <div class="wide size">
 <span class="size-l">카 내부 크기 <small>(mm, 아는 만큼만)</small></span>
@@ -481,7 +485,7 @@
 <button type="button" class="to-top" id="toTop" aria-label="맨 위로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <script src="assets/track.js?v=d0dc4934" defer></script>
 <script src="assets/cases-static.js?v=62ed638e"></script>
-<script src="assets/main.js?v=146af559" defer></script>
+<script src="assets/main.js?v=ed8212b6" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "33714223118f4d4eb58afc836328272c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

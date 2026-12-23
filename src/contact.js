@@ -18,6 +18,8 @@ export const SPEC_FIELDS = [
   ['place', '실내·외부', 30],
   ['hole', '윗층 바닥 구멍(천공)', 40],
   ['pit', '바닥 피트', 40],
+  ['outDoor', '외부 도어', 20],
+  ['inDoor', '카 문', 20],
   ['cargo', '주로 싣는 물건', 100],
   ['w', '카 가로(W, mm)', 8],
   ['d', '카 깊이(D, mm)', 8],
@@ -175,7 +177,7 @@ export async function handleContact(request, env, ctx) {
   // 운행 높이: 숫자만 오면 m를 붙임 (예: 4.5 → 4.5 m)
   if (spec.travel) {
     const t = spec.travel.replace(/[^0-9.]/g, '');
-    if (t && /^\d{1,3}(\.\d{1,2})?$/.test(t)) spec.travel = t + ' m';
+    if (t && /^\d{1,3}(\.\d{1,3})?$/.test(t)) spec.travel = t + ' m';
   }
   // 담당자 이메일 (선택) — 모양이 맞을 때만 저장
   const email = clean(body.email, 100);

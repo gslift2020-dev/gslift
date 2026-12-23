@@ -6,7 +6,7 @@ def ver(*names):
     h = hashlib.sha1()
     for n in names: h.update((root / n).read_bytes())
     return h.hexdigest()[:8]
-for page in ['index.html', 'case.html', 'cases.html', 'privacy.html', '404.html', 'admin/index.html']:
+for page in ['index.html', 'case.html', 'cases.html', 'privacy.html', '404.html', '3d/index.html', 'admin/index.html']:
     p = root / page
     if not p.exists(): continue
     s = p.read_text()
