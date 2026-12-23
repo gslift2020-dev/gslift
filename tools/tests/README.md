@@ -11,3 +11,4 @@ main에는 넣지 않은 보관용 가지입니다. 실제 사이트 비밀번�
 - `sim/t.py` 사례 화면 39(비슷한 사례·아래 줄) · `sim/list.py` 목록 27 · `sim/bar.py` 넘겨 보기 막대
 - 파일 안의 경로(`/tmp/claude-0/...scratchpad`)는 옛 작업 공간 경로 — 새로 쓸 때 바꿔야 함
 - `erplogin/` 업무앱 로그인으로 관리자 API 들어가기 20가지(2026-12-07) — `mock.mjs` 가짜 Supabase(8798, 열쇠 test-key, 표 tok-boss·tok-gwa·tok-staff·tok-off·tok-none) · `dev_erp.vars` 시험 서버용 가짜 값 · `t.py` 시험. 순서: mock 켜기 → 시험 서버(8787) 켜기 → `python3 t.py`
+- `3d/` 3D 화면(/3d/) 시험(2026-12-23) — 서버 8787(wrangler 또는 `public` 폴더에서 `python3 -m http.server 8787`), Playwright. `t9.py` 층수 2~8 × 방향·층별 높이·실내외·물건·공유 주소·단추 모두(약 2분 반) · `t8.py` 부품 자리·움직임·우클릭·길게 누르기(1분) · `t7.py` 방향×도어×피트 96조합·양식 채우기(약 5분) · `t3d.py` PC·390·360 누르기 · `blk.py` 모터로 문 막기
