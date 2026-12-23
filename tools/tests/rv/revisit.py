@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     vs=api('/api/admin/visits?range=today')['items']
     # 관리자 화면에서 글자로만 보이는지
     c=b.new_context(extra_http_headers={'cookie':CK}); p=c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); dialogs=[]; p.on('dialog',lambda d:(dialogs.append(d.message), d.dismiss()))
-    p.goto(BASE+'/admin/'); p.wait_for_timeout(3000)
+    p.goto(BASE+'/admin/'); p.wait_for_timeout(1500); p.locator('[data-tab=visits]:visible').first.click(); p.wait_for_timeout(1500)
     p.uncheck('#vHideBot'); p.wait_for_timeout(300)
     txt=p.inner_text('#vList'); check('8 관리자: <script>가 글자로만 보임, 오류·창 없음', "'<script>x</script>'" in txt and not errs and not dialogs, (errs, dialogs))
     # 방문 모두 보기 창

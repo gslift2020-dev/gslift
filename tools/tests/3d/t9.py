@@ -32,7 +32,7 @@ with sync_playwright() as p:
     op('&stops=4개 층&g=4000.3500.3300&h=10.8'); s=S(); ok('층별 높이 그대로',s['FY']==[0,4,7.5,10.8],s['FY']); pg.click('#man'); r=[]
     for k in range(3): pg.evaluate("document.getElementById('m-up').click()"); tk(300,.05); s=S(); r.append((s['mfl'],round(s['my']+s['sill'],3)))
     ok('▲ 한 번에 한 층씩',r==[(1,4.0),(2,7.5),(3,10.8)],r); pg.evaluate("document.getElementById('m-up').click()"); ok('맨 위에서 ▲ → 안내','이미 4층' in pg.inner_text('#msg'))
-    pg.evaluate("document.getElementById('m-door').click()"); tk(80,.05); s=S(); ok('맨 위층 문 열림',s['md'][3]==1 and s['md'][7]==1 and s['md'][0]==0,s['md']); pg.evaluate("document.getElementById('m-dn').click()"); ok('문 열린 채 출발 안 함(인터록)',S()['mfl']==3); pg.evaluate("document.getElementById('m-door').click()"); tk(80,.05)
+    pg.evaluate("document.getElementById('m-door').click()"); tk(200,.05); s=S(); ok('맨 위층 문 열림',s['md'][3]==1 and s['md'][7]==1 and s['md'][0]==0,s['md']); pg.evaluate("document.getElementById('m-dn').click()"); ok('문 열린 채 출발 안 함(인터록)',S()['mfl']==3); pg.evaluate("document.getElementById('m-door').click()"); tk(200,.05)
     pg.evaluate("document.getElementById('m-dn').click()"); tk(10,.05); pg.evaluate("document.getElementById('m-up').click()"); tk(300,.05); ok('내려가다 ▲ → 되돌아감',S()['mfl']==3,S()['my'])
     # 화면 단추를 모두 눌러 봄
     for q in('','&stops=3개 층&dir=I','&stops=8개 층 이상&dir=L','&stops=4개 층&place=건물 외부'):
