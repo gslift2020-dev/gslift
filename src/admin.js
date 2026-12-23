@@ -3,7 +3,7 @@ import { json, clean, kst, ensureSchema, CATS, inferCat } from './util.js';
 import { specRows, visitLine } from './contact.js';
 import { erpPayload, erpSignal, sendToErp, erpResultCols, erpConfigured } from './erp.js';
 import { cleanCompany, cleanFaq, dropSiteCache, DEFAULT_COMPANY, DEFAULT_FAQ } from './site.js';
-import { statsAdmin, visitsAdmin, visitorAdmin, statsExcludeAdmin, visitMarkAdmin } from './stats.js';
+import { statsAdmin, stats3dAdmin, visitsAdmin, visitorAdmin, statsExcludeAdmin, visitMarkAdmin } from './stats.js';
 import { runImportsNow, importStatus } from './imports.js';
 import { gscAdmin } from './gsc.js';
 import { TAG_GROUPS, TAGS, normTags, packTags, unpackTags, inferTags } from './tags.js';
@@ -820,6 +820,7 @@ async function adminRoutes(request, env, path, method) {
   if (m && method === 'DELETE') return deleteNotice(env, Number(m[1]));
 
   if (path === '/api/admin/stats' && method === 'GET') return statsAdmin(env);
+  if (path === '/api/admin/stats3d' && method === 'GET') return stats3dAdmin(request, env);
   if (path === '/api/admin/gsc' && (method === 'GET' || method === 'POST')) return gscAdmin(request, env);
   if (path === '/api/admin/visits' && method === 'GET') return visitsAdmin(request, env);
   if (path === '/api/admin/visitor' && method === 'GET') return visitorAdmin(request, env);

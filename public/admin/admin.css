@@ -494,3 +494,6 @@ body.embed .content{padding:var(--s4)}
 body.embed #embedMsg{margin-top:6vh}
 body.embed a.bad{outline:1px dashed var(--red);outline-offset:-2px}
 @media (max-width:760px){body.embed .content{padding:var(--s3)}}
+/* 3D로 보기 통계 */
+.d3-kpis{margin-bottom:var(--s3)}.d3-kpis .kpi{background:var(--soft);border-color:transparent}.d3-s{font-weight:500;color:var(--ink-3);font-size:var(--fs-sm)}.d3-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 40px;margin:var(--s2) 0 var(--s3)}.d3-foot{margin:0}
+@media (max-width:760px){.d3-bars{grid-template-columns:minmax(0,1fr)}}

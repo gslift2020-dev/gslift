@@ -201,3 +201,10 @@ body.light .wm{filter:none;opacity:.6}
 .dlg tr.off th,.dlg tr.off td{opacity:.5;font-weight:500}
 .mmin{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.mmin input{flex:1;min-width:0;font-weight:800;text-align:right}
 .lbl.sub{margin-top:8px}.lbl[hidden],.gaps[hidden]{display:none}.gaps{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gaps label{font-size:11px;font-weight:700;color:var(--mut);display:grid;gap:3px}.gaps input{text-align:right}
+.pad .no{opacity:.45}
+/* PC: 쪽 전체가 한 화면에 딱 맞게(맨 오른쪽 스크롤 없음 — 과장 12-23). 「내 사양」 판만 스크롤, 참고 그림 안내는 늘 아래에 보임. 휴대폰은 한 줄로 이어지는 화면이라 그대로 */
+@media (min-width:901px) and (min-height:520px){
+ body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+ .nav,.foot{flex:none}.foot{padding:8px 36px;font-size:11.5px;line-height:1.45}
+ .hero{flex:1;min-height:0}.stage{height:100%;min-height:0;max-height:none}
+}

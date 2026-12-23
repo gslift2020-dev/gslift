@@ -265,7 +265,24 @@ function behavior(b) {
   const d = Math.min(Math.max(parseInt(x.d, 10) || 0, 0), 3600);
   const s = [0, 25, 50, 75, 100].includes(+x.s) ? +x.s : 0;
   const a = (parseInt(x.a, 10) || 0) & 63; // 1 사례 열어 봄 · 2 전화 · 4 견적 버튼 · 8 견적 양식 · 16 사례 구역 봄 · 32 견적 구역 봄
-  return { d, s, a };
+  return { d, s, a, x: used3d(x.x) };
+}
+
+// 3D 화면에서 쓴 기능 이름표. 아는 이름만 받음(이상한 글은 버림). in… = 어느 자리의 「3D로 보기」를 눌렀는지
+export const D3 = {
+  ex: '직접 돌려 보기 들어감', rot: '돌리기', zoom: '확대·축소', pan: '이동', view: '시점 바꾸기',
+  stops: '정지 층수', load: '적재하중', dir: '출입방향', travel: '운행 높이', size: '카 크기', outDoor: '외부 도어', inDoor: '카 문', place: '실내 / 외부', hole: '바닥 구멍', pit: '바닥 피트', cargo: '싣는 물건',
+  play: '장면·재생', rc: '부품 움직임 보기', man: '직접 운전', safe: '안전검사 12항목', mesh: '안전망 숨기기', theme: '밝게·어둡게', mv: '모터·제어반·사람 옮기기', share: '링크 공유', ask: '견적 문의 창 열기', form: '견적 양식으로 감',
+  inHero: '첫 화면 사진 위', inMenu: '위 메뉴', inProd: '제품소개', inForm: '견적 문의 옆', inBar: '휴대폰 아래 막대',
+};
+function used3d(v) {
+  const o = parse3d(String(v || '').slice(0, 400));
+  return Object.keys(o).map((k) => k + ':' + o[k]).join(',') || null;
+}
+export function parse3d(v) {
+  const o = {};
+  for (const p of String(v || '').split(',')) { const m = /^([a-zA-Z]{1,10}):(\d{1,2})$/.exec(p); if (m && Object.hasOwn(D3, m[1]) && +m[2]) o[m[1]] = +m[2]; }
+  return o;
 }
 
 // 날짜별 합계에 넣기 (사람 방문만)
@@ -299,7 +316,7 @@ export async function recordHit(request, env) {
   // 떠날 때 신호: 행동만 더함 (방문당 최대 1번 — track.js가 지킴)
   if (b.e) {
     if (!vid) return ok;
-    await env.DB.prepare('UPDATE visits SET dwell = MAX(dwell, ?), scroll = MAX(scroll, ?), acts = acts | ? WHERE vid = ?').bind(bh.d, bh.s, bh.a, vid).run();
+    await env.DB.prepare('UPDATE visits SET dwell = MAX(dwell, ?), scroll = MAX(scroll, ?), acts = acts | ?, d3 = COALESCE(?, d3) WHERE vid = ?').bind(bh.d, bh.s, bh.a, bh.x, vid).run();
     if (bh.a & 2) await promote(env, request, vid);
     return ok;
   }
@@ -340,8 +357,8 @@ export async function recordHit(request, env) {
       .bind(vid, day, now, now, label, keywordOf(b.p, b.r, label), adKeyword(b.p) || null, adTags(b.p), refHost, path, path, mobile, regionOf(cf), net, uaSum, who, why ? 1 : 0, why || null, human ? 1 : 0,
         vi ? vi.vn : null, fi ? fi.at : null, fi ? fi.src : null, fi && fi.kw ? fi.kw : null, fi && fi.adkw ? fi.adkw : null, vi ? vi.pre : 0, vi ? vi.uid : null));
   } else if (vid) {
-    stmts.push(env.DB.prepare('UPDATE visits SET pages = pages + 1, last_at = ?, plist = CASE WHEN pages < 20 THEN plist || char(10) || ? ELSE plist END, dwell = MAX(dwell, ?), scroll = MAX(scroll, ?), acts = acts | ? WHERE vid = ?')
-      .bind(now, path, bh.d, bh.s, bh.a, vid));
+    stmts.push(env.DB.prepare('UPDATE visits SET pages = pages + 1, last_at = ?, plist = CASE WHEN pages < 20 THEN plist || char(10) || ? ELSE plist END, dwell = MAX(dwell, ?), scroll = MAX(scroll, ?), acts = acts | ?, d3 = COALESCE(?, d3) WHERE vid = ?')
+      .bind(now, path, bh.d, bh.s, bh.a, bh.x, vid));
   }
   if (stmts.length) await env.DB.batch(stmts);
   if (vid && !b.f && (bh.a & 2)) await promote(env, request, vid);
@@ -382,6 +399,7 @@ async function pageLabeler(env, paths) {
     if (p === '/cases.html') return '설치사례 전체 목록';
     if (p.startsWith('/cases.html?')) return '설치사례 목록 (' + p.slice(12).replace(/&/g, ' · ') + ')';
     if (p === '/privacy.html') return '개인정보처리방침';
+    if (p === '/3d/' || p === '/3d') return '3D로 보기';
     const m = /id=(\d+)/.exec(p);
     if (m) return '사례: ' + (titles[m[1]] || '#' + m[1]);
     if (p === '/case.html') return '설치사례 상세 (예시)';
@@ -460,7 +478,7 @@ export async function visitsAdmin(request, env) {
   const [a, b] = range === 'yesterday' ? [dayAgo(1), dayAgo(1)] : range === '7d' ? [dayAgo(6), dayAgo(0)] : [dayAgo(0), dayAgo(0)];
   const [{ results }, L] = await Promise.all([
     env.DB.prepare(
-      'SELECT id, at, src, kw, adkw, ad, ref, landing, pages, plist, mobile, region, inquiry_id, net, ua, who, bot, why, mark, dwell, scroll, acts, vn, f_at, f_src, f_kw, f_adkw, f_pre, uid FROM visits WHERE day >= ? AND day <= ? ORDER BY at DESC LIMIT 500'
+      'SELECT id, at, src, kw, adkw, ad, ref, landing, pages, plist, mobile, region, inquiry_id, net, ua, who, bot, why, mark, dwell, scroll, acts, d3, vn, f_at, f_src, f_kw, f_adkw, f_pre, uid FROM visits WHERE day >= ? AND day <= ? ORDER BY at DESC LIMIT 500'
     ).bind(a, b).all(),
     readLists(env),
   ]);
@@ -477,7 +495,7 @@ export async function visitsAdmin(request, env) {
       pages: r.pages, plist: plist.map((p) => ({ path: p, label: label(p) })),
       mobile: r.mobile, region: r.region || '', inquiry: r.inquiry_id || null,
       net: r.net == null ? null : r.net, ua: r.ua || '', cls: c.cls, why: c.why, mark: r.mark || 0,
-      dwell: r.dwell || 0, scroll: r.scroll || 0, acts: r.acts || 0,
+      dwell: r.dwell || 0, scroll: r.scroll || 0, acts: r.acts || 0, d3: used3dText(r.d3),
       netListed: !!(r.net && nets.some((n) => n.toLowerCase() === r.net.toLowerCase())),
       vn: r.vn || null, pre: r.f_pre ? 1 : 0, uid: r.uid || '',
       first: r.f_at ? { at: r.f_at, src: ALIAS[r.f_src] || r.f_src || '', kw: r.f_kw || '', adkw: r.f_adkw || '' } : null,
@@ -496,7 +514,7 @@ export async function visitorAdmin(request, env) {
   const today = kst().slice(0, 10), oldest = kst(-VISIT_DAYS * 864e5).slice(0, 10);
   const from = /^\d{4}-\d{2}-\d{2}$/.test(q.get('from') || '') && q.get('from') > oldest ? q.get('from') : oldest;
   const { results } = await env.DB.prepare(
-    'SELECT id, at, src, kw, adkw, landing, pages, plist, mobile, inquiry_id, dwell, scroll, acts, vn, who FROM visits INDEXED BY idx_visits_day WHERE day >= ? AND day <= ? AND uid = ? ORDER BY at LIMIT 100'
+    'SELECT id, at, src, kw, adkw, landing, pages, plist, mobile, inquiry_id, dwell, scroll, acts, d3, vn, who FROM visits INDEXED BY idx_visits_day WHERE day >= ? AND day <= ? AND uid = ? ORDER BY at LIMIT 100'
   ).bind(from > today ? today : from, today, uid).all();
   const label = await pageLabeler(env, results.flatMap((r) => String(r.plist || r.landing || '').split('\n')));
   return json({
@@ -505,9 +523,50 @@ export async function visitorAdmin(request, env) {
       id: r.id, at: r.at, src: ALIAS[r.src] || r.src, kw: r.kw || '', adkw: r.adkw || '', vn: r.vn || null,
       landing: { path: r.landing, label: label(r.landing || '/') }, pages: r.pages,
       plist: String(r.plist || r.landing || '').split('\n').filter(Boolean).map((p) => ({ path: p, label: label(p) })),
-      mobile: r.mobile, inquiry: r.inquiry_id || null, dwell: r.dwell || 0, scroll: r.scroll || 0, acts: r.acts || 0,
+      mobile: r.mobile, inquiry: r.inquiry_id || null, dwell: r.dwell || 0, scroll: r.scroll || 0, acts: r.acts || 0, d3: used3dText(r.d3),
     })),
   });
+}
+
+// 방문 1건에 보일 글: 「돌리기 · 직접 운전 …」 (자리 이름·들어감은 뺌)
+function used3dText(v) { return Object.keys(parse3d(v)).filter((k) => !/^in[A-Z]|^ex$/.test(k) || k === 'inDoor').map((k) => D3[k]); }
+
+// 관리자: 3D 화면을 몇 번 봤고 무엇을 써 봤나 (2026-12-23 과장). days = 7 · 30 · 90. 사람 방문만(직원·로봇 의심 뺌)
+// 관리자가 이 칸을 볼 때만 읽음 → 읽는 줄 = 그 기간의 방문 건수. 방문자 쪽 읽기·쓰기는 늘지 않음
+export async function stats3dAdmin(request, env) {
+  await ensureSchema(env);
+  const q = +new URL(request.url).searchParams.get('days');
+  const days = [7, 30, 90].includes(q) ? q : 30;
+  const from = kst(-(days - 1) * 864e5).slice(0, 10);
+  const [{ results }, L] = await Promise.all([
+    env.DB.prepare('SELECT day, src, landing, plist, d3, inquiry_id, acts, mobile, net, ua, region, who, bot, why, mark, pages, dwell FROM visits WHERE day >= ?').bind(from).all(),
+    readLists(env),
+  ]);
+  const nets = L.statsBotNets.map((x) => x.net);
+  const out = { ok: true, from, days, visits: 0, seen: 0, mobile: 0, ex: 0, any: 0, form: 0, inq: 0, inqAll: 0, uses: [], spots: [], byDay: {} };
+  const uses = {}, spots = {};
+  for (const r of results) {
+    const c = classify(r, nets).cls;
+    if (c !== 'human' && c !== 'check') continue;
+    out.visits++;
+    if (r.inquiry_id) out.inqAll++;
+    const u = parse3d(r.d3), keys = Object.keys(u);
+    const saw = String(r.plist || r.landing || '').split('\n').some((p) => p === '/3d/' || p === '/3d') || keys.some((k) => k === 'inDoor' || !/^in[A-Z]/.test(k));
+    for (const k of keys) if (/^in[A-Z]/.test(k) && k !== 'inDoor') spots[k] = (spots[k] || 0) + 1;
+    if (!saw) continue;
+    out.seen++;
+    out.byDay[r.day] = (out.byDay[r.day] || 0) + 1;
+    if (r.mobile) out.mobile++;
+    if (u.ex) out.ex++;
+    if (u.form) out.form++;
+    if (r.inquiry_id) out.inq++;
+    const used = keys.filter((k) => k !== 'ex' && (k === 'inDoor' || !/^in[A-Z]/.test(k)));
+    if (used.length) out.any++;
+    for (const k of used) { const x = uses[k] || (uses[k] = { k, label: D3[k], n: 0, times: 0 }); x.n++; x.times += u[k]; }
+  }
+  out.uses = Object.values(uses).sort((a, b) => b.n - a.n || b.times - a.times);
+  out.spots = Object.keys(spots).map((k) => ({ k, label: D3[k], n: spots[k] })).sort((a, b) => b.n - a.n);
+  return json(out);
 }
 
 // 관리자: 한 방문을 사람/로봇으로 고침 (화면 표시만 바뀜 — 이미 지난 날짜별 합계는 그대로)

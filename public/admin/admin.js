@@ -905,7 +905,7 @@
       $('#dMobile').textContent = d.mobileShare == null ? '' : '휴대폰 ' + d.mobileShare + '% · PC ' + (100 - d.mobileShare) + '%';
       drawChart(d.days); drawSources(d.sources); drawPages(d.pages);
     });
-    loadGsc();
+    loadGsc(); load3d();
   }
   // 방문 기록 (2026-11-23 — 한눈에 보기에서 옮김: 관리자를 열 때마다 방문 목록을 읽지 않음)
   var visitAt = 0;
@@ -1042,6 +1042,31 @@
       return '<li><a href="' + esc(x.path) + '" target="_blank" rel="noopener">' + esc(x.label) + '</a><span>' + x.n + '회</span></li>';
     }).join('');
   }
+  /* ---- 3D로 보기: 몇 번 봤고 무엇을 써 봤나 (2026-12-23) ---- */
+  var d3 = { days: 30, data: null, all: false };
+  function load3d() {
+    api('/api/admin/stats3d?days=' + d3.days).then(function (d) { d3.data = d; draw3d(); });
+  }
+  function draw3d() {
+    var d = d3.data || {}, box = $('#d3Body');
+    if (!d.ok) { box.innerHTML = '<p class="empty">' + esc(d.error || '불러오지 못했습니다.') + '</p>'; return; }
+    function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '-'; }
+    var kp = function (l, n, t) { return '<div class="kpi"><small>' + l + '</small><b>' + n + '</b><span class="sub">' + t + '</span></div>'; };
+    var h = '<div class="kpis d3-kpis">' + kp('3D 본 방문', d.seen, '전체 ' + d.visits + '건 중 ' + pct(d.seen, d.visits)) + kp('직접 돌려 봄', d.ex, '본 방문의 ' + pct(d.ex, d.seen)) + kp('견적 양식으로 감', d.form, '본 방문의 ' + pct(d.form, d.seen)) + kp('문의까지', d.inq, '본 방문의 ' + pct(d.inq, d.seen)) + '</div>';
+    if (!d.seen) { box.innerHTML = h + '<p class="empty">이 기간에 3D 화면을 본 방문이 없습니다.</p>'; return; }
+    var max = d.uses.length ? d.uses[0].n : 1, show = d3.all ? d.uses : d.uses.slice(0, 10);
+    h += '<h3>써 본 기능 <small class="d3-s">방문 수 · 괄호 = 본 방문 중 비율</small></h3>' + (show.length ? '<div class="hbars d3-bars">' + show.map(function (x) {
+      return '<div class="hb"><span class="l">' + esc(x.label) + '</span><span class="tr"><i style="width:' + (x.n / max * 100) + '%"></i></span><span class="v">' + x.n + '<small> (' + pct(x.n, d.seen) + ')</small></span></div>';
+    }).join('') + '</div>' : '<p class="empty">보기만 하고 기능을 쓴 방문은 아직 없습니다.</p>');
+    if (d.uses.length > 10) h += '<button type="button" class="link gsc-more" id="d3More">' + (d3.all ? '10개만 보기' : '전체 ' + d.uses.length + '개 보기') + '</button>';
+    h += '<p class="hint d3-foot">휴대폰 ' + d.mobile + '건 · PC ' + (d.seen - d.mobile) + '건' + (d.spots.length ? ' · 누른 자리: ' + d.spots.map(function (x) { return esc(x.label) + ' ' + x.n; }).join(' · ') : '') + '</p>';
+    box.innerHTML = h;
+  }
+  $('#d3Range').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    d3.days = +b.dataset.d; $$('#d3Range button').forEach(function (x) { x.classList.toggle('on', x === b); }); load3d();
+  });
+  $('#d3Body').addEventListener('click', function (e) { if (e.target.id === 'd3More') { d3.all = !d3.all; draw3d(); } });
   /* ---- 최근 방문 (방문 1건씩) ---- */
   var vRange = 'today', vItems = [], vReq = 0;
   function loadVisits() {
@@ -1098,7 +1123,7 @@
           ? '<details class="vpages"><summary>' + v.pages + '쪽</summary><ol>' + v.plist.map(function (p) { return '<li><a href="' + esc(p.path) + '" target="_blank" rel="noopener">' + esc(p.label) + '</a></li>'; }).join('') + (v.pages > v.plist.length ? '<li>… 외 ' + (v.pages - v.plist.length) + '쪽</li>' : '') + '</ol></details>'
           : '1쪽';
         var acts = ACT.filter(function (x) { return v.acts & x[0]; }).map(function (x) { return '<i class="vact' + (x[0] === 2 || x[0] === 8 ? ' hot' : '') + '">' + x[1] + '</i>'; }).join('');
-        var beh = v.net === null ? '<span class="vno">기록 전</span>' : (fmtDwell(v.dwell) ? '<span class="vdw">' + fmtDwell(v.dwell) + '</span>' : '<span class="vno">0초</span>') + (acts ? '<span class="vacts">' + acts + '</span>' : '');
+        var beh = v.net === null ? '<span class="vno">기록 전</span>' : (fmtDwell(v.dwell) ? '<span class="vdw">' + fmtDwell(v.dwell) + '</span>' : '<span class="vno">0초</span>') + (acts ? '<span class="vacts">' + acts + '</span>' : '') + (v.d3 && v.d3.length ? '<span class="vref">3D: ' + esc(v.d3.join(' · ')) + '</span>' : '');
         var dev = (v.mobile ? '휴대폰' : 'PC') + (v.ua ? '<span class="vref">' + esc(v.ua) + '</span>' : '') + (v.net ? '<span class="vref">' + esc(v.net) + '</span>' : v.net === null ? '<span class="vref">(11/3 전 기록)</span>' : '');
         var judge = (CLS[v.cls] ? '<span class="vbadge ' + v.cls + '">' + CLS[v.cls] + '</span>' : '') + (v.why ? '<span class="vref">' + esc(v.why) + '</span>' : '');
         var btns = '';

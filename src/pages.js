@@ -228,7 +228,7 @@ export async function servePage(request, env) {
     try { await ensureSchema(env); rows = await caseIdsForSitemap(env); } catch (e) { console.error('sitemap', e); }
     const u = (loc, lastmod, pr) => `<url><loc>${esc(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<priority>${pr}</priority></url>`;
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      u(origin + '/', '', '1.0') + u(origin + '/cases.html', '', '0.8') +
+      u(origin + '/', '', '1.0') + u(origin + '/cases.html', '', '0.8') + u(origin + '/3d/', '', '0.8') +
       Object.keys(CATS).map((c) => u(origin + '/cases.html?cat=' + c, '', '0.7')).join('') +
       rows.map((r) => u(origin + '/case.html?id=' + r.id, String(r.d || '').slice(0, 10), '0.6')).join('') +
       '</urlset>';

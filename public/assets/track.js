@@ -37,6 +37,8 @@
       setTimeout(function () { d.remove(); }, 5000);
     } catch (e) {}
   }
+  // 3D 화면에서 쓴 기능 (2026-12-23): { 기능: 몇 번 } 을 이 방문에 모아 두었다가 다음 페이지·떠날 때 신호에 같이 실음 → 「돌리기:3,직접운전:1」 꼴의 짧은 글
+  function x3(o) { return Object.keys(o || {}).slice(0, 40).map(function (k) { return k + ':' + Math.min(o[k], 99); }).join(','); }
   function send(o) {
     var data = JSON.stringify(o);
     try {
@@ -56,9 +58,9 @@
       if (prev && prev.id && now - prev.t < VISIT_GAP) vid = prev.id;
       else { vid = (Math.random().toString(36).slice(2) + now.toString(36)).slice(0, 20); first = 1; prev = null; }
       // 행동 누적값 (방문 단위): d 머문 시간(초) · s 처음 페이지 스크롤 · a 누른 것 · e 떠날 때 신호를 보냈는지
-      var B = first ? { d: 0, s: 0, a: 0, e: 0 } : { d: +(prev.d || 0), s: +(prev.s || 0), a: +(prev.a || 0), e: +(prev.e || 0) };
-      var save = function () { if (vid) lsSet('gs_v', JSON.stringify({ id: vid, t: Date.now(), d: B.d, s: B.s, a: B.a, e: B.e })); };
-      if (!lsSet('gs_v', JSON.stringify({ id: vid, t: now, d: B.d, s: B.s, a: B.a, e: B.e }))) vid = ''; // 저장이 안 되는 브라우저는 방문 1건 기록 없이 합계만
+      var B = first ? { d: 0, s: 0, a: 0, e: 0, x: {} } : { d: +(prev.d || 0), s: +(prev.s || 0), a: +(prev.a || 0), e: +(prev.e || 0), x: prev.x && typeof prev.x === 'object' ? prev.x : {} };
+      var save = function () { if (vid) lsSet('gs_v', JSON.stringify({ id: vid, t: Date.now(), d: B.d, s: B.s, a: B.a, e: B.e, x: B.x })); };
+      if (!lsSet('gs_v', JSON.stringify({ id: vid, t: now, d: B.d, s: B.s, a: B.a, e: B.e, x: B.x }))) vid = ''; // 저장이 안 되는 브라우저는 방문 1건 기록 없이 합계만
       // 재방문 구분 (2026-11-12): 같은 브라우저로 다시 오면 몇 번째 방문인지 + 처음 들어온 주소를 기억 (gs_u, 마지막 방문 뒤 365일)
       //   - f: 첫 방문 시각(t)·처음 들어온 주소(p)·직전 페이지 주소(r) — 경로 이름(네이버 광고 등)은 서버가 지금과 같은 규칙으로 정함
       //   - n: 몇 번째 방문(새 방문번호가 생길 때 1씩) · id: 무작위 손님 번호(이름·연락처와 무관) · pre: 이 기능 전에도 온 적 있음
@@ -79,7 +81,7 @@
       var hit = { p: location.pathname + location.search, r: document.referrer, v: vid, f: first };
       if (first && gsU) hit.u = uInfo();
       if (staff) hit.s = 1;
-      else if (!first && vid) hit.b = { d: B.d, s: B.s, a: B.a }; // 지난 페이지까지의 행동을 이 신호에 실음 (쓰기 추가 없음)
+      else if (!first && vid) hit.b = { d: B.d, s: B.s, a: B.a, x: x3(B.x) }; // 지난 페이지까지의 행동을 이 신호에 실음 (쓰기 추가 없음)
       send(hit);
 
       if (vid && !staff) {
@@ -98,6 +100,9 @@
           window.addEventListener('load', depth);
         }
         // 누른 것: 1 설치사례 열어 봄 · 2 전화번호 · 4 견적 문의 버튼 · 8 견적 양식에 입력 시작 · 16 설치사례 구역 봄 · 32 견적 구역 봄
+        // 3D 화면(lift3d.js)이 부름: 쓴 기능을 셈. 3D 화면에서는 떠났다 돌아와 더 쓰면 방문당 3번까지 다시 보냄(다른 앱을 오가는 휴대폰 때문에)
+        var x3new = false, x3sent = 0;
+        window.gs3d = function (k) { k = String(k).replace(/[^a-zA-Z]/g, '').slice(0, 10); if (!k) return; B.x[k] = Math.min((B.x[k] || 0) + 1, 99); x3new = true; clearTimeout(window.gs3d.t); window.gs3d.t = setTimeout(save, 400); };
         var leaving = false; // 우리 사이트 안의 다른 페이지로 가는 중 → 떠날 때 신호 대신 다음 페이지 신호에 실음
         document.addEventListener('click', function (e) {
           var t = e.target && e.target.closest ? e.target : null; if (!t) return;
@@ -105,6 +110,7 @@
           if (/^tel:/i.test(href)) B.a |= 2;
           if (/case\.html/.test(href) || t.closest('#track .case:not(.case-more), .cl-card, #lbMore, .cd-more-grid a')) B.a |= 1;
           if (/#contact|to=contact/.test(href)) B.a |= 4;
+          if (/^\/3d\//.test(href)) window.gs3d('in' + (a.getAttribute('data-p3') || 'Hero')); // 어느 자리의 「3D로 보기」를 눌렀는지
           if (a && !a.target && a.host === location.host && !/^(tel|mailto):/i.test(href) && href.charAt(0) !== '#') leaving = true;
           save();
         }, true);
@@ -132,15 +138,17 @@
         // 화면이 가려질 때(다른 앱·탭, 창 닫기, 전화 걸기): 행동을 저장하고, 사이트를 떠나는 것이면 방문당 1번만 보냄
         var hidden = function () {
           flushTime(); save();
-          if (leaving || B.e) return;
-          B.e = 1; save();
-          send({ v: vid, e: 1, b: { d: B.d, s: B.s, a: B.a } });
+          if (leaving) return;
+          if (B.e && !(x3new && x3sent < 3)) return;
+          if (B.e) x3sent++;
+          B.e = 1; x3new = false; save();
+          send({ v: vid, e: 1, b: { d: B.d, s: B.s, a: B.a, x: x3(B.x) } });
         };
         document.addEventListener('visibilitychange', function () {
           if (document.visibilityState === 'hidden') hidden();
           else { shownAt = Date.now(); leaving = false; }
         });
-        window.addEventListener('pagehide', function () { flushTime(); save(); if (!leaving && !B.e) hidden(); });
+        window.addEventListener('pagehide', function () { flushTime(); save(); if (!leaving && (!B.e || x3new)) hidden(); });
         window.addEventListener('pageshow', function (e) { if (e.persisted) { shownAt = Date.now(); leaving = false; } });
       }
     }
