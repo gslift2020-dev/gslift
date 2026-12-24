@@ -107,6 +107,8 @@ body.light .vig{opacity:0}
 .tabs button{flex:1;border:0;background:transparent;color:var(--btn);font-size:13px;font-weight:800;padding:9px 6px;border-radius:10px;cursor:pointer}
 .tabs button:hover{background:var(--hov)}.tabs button.on{background:var(--gs);color:#fff}
 .pane{display:none;overflow:auto;padding:11px 12px 12px;flex:1}.pane.on{display:block}
+/* 판 스크롤 막대: 윈도우 기본(흰색)이 어두운 판에서 튀어 가늘고 어둡게(과장 12-24) */
+.pane{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.26) transparent}body.light .pane{scrollbar-color:rgba(20,32,51,.3) transparent}
 .f{margin:0 0 11px}
 .f>.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:800;color:var(--mut);margin:0 0 5px}
 .f output{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}

@@ -1042,8 +1042,9 @@ function openMenu(e){var h=pickAt(e),items=[];menuEl.innerHTML='';var t=document
  var r=stage.getBoundingClientRect();menuEl.style.display='block';menuEl.style.left=clamp(e.clientX-r.left,8,r.width-menuEl.offsetWidth-8)+'px';menuEl.style.top=clamp(e.clientY-r.top,8,r.height-menuEl.offsetHeight-8)+'px';}
 cv.addEventListener('contextmenu',function(e){e.preventDefault();});
 // ── 둘러보기(6차, 과장 「끌어서 위치를 이동해서 자연스럽게」) ──
-//  마우스: 왼쪽 끌기 = 돌려 보기 · 휠을 누른 채 끌기 = 화면 이동(과장 12-24 — 12-23에는 반대) · Shift+왼쪽 = 다른 쪽 · 우클릭 = 부품 움직임/메뉴 · 휠 = 가리킨 곳으로 확대 · 손가락 하나 = 고른 동작, 둘 = 나란히 밀어 돌리기 + 벌려 확대(비틀어도 돌아감, 과장 12-23 「잘 안 되고 느리다」)
-var TOUCH=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),tool=TOUCH?'pan':'rot',PT={},pinch=null,hold=false,TURN=4.9;   // TURN = 두 손가락을 화면 폭만큼 밀 때 도는 양(라디안, 약 280도)
+//  마우스: 왼쪽 끌기 = 돌려 보기 · 휠을 누른 채 끌기 = 화면 이동(과장 12-24 — 12-23에는 반대) · Shift+왼쪽 = 다른 쪽 · 우클릭 = 부품 움직임/메뉴 · 휠 = 가리킨 곳으로 확대 · 
+//  휴대폰도 PC와 같게(과장 12-24): 손가락 하나 = 돌려 보기 · 둘을 나란히 밀기 = 화면 이동 · 벌리기 = 확대(12-23에는 하나 = 이동, 둘 = 돌리기)
+var TOUCH=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),tool='rot',PT={},pinch=null,hold=false,TURN=4.9;   // TURN = 손가락 하나를 화면 폭만큼 밀 때 도는 양(라디안, 약 280도)
 function limT(){des.tx=clamp(des.tx,-14,14);des.tz=clamp(des.tz,-14,14);des.ty=clamp(des.ty,-.3,G.HH+2);}
 function panBy(dx,dy){tuDo('pan',Math.hypot(dx,dy));if(mode!=='free')goFree();camera.updateMatrixWorld();var k=cam.r*Math.tan(camera.fov*Math.PI/360)*2/cv.clientHeight,rt=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),uv=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
  des.tx+=(-dx*rt.x+dy*uv.x)*k;des.ty+=(-dx*rt.y+dy*uv.y)*k;des.tz+=(-dx*rt.z+dy*uv.z)*k;limT();cam.tx=des.tx;cam.ty=des.ty;cam.tz=des.tz;}
@@ -1057,7 +1058,7 @@ function wkPlane(f){gpl2.constant=-(f?G.FY[f]:0)-.9;return gpl2;}
 var gpl2=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 cv.addEventListener('pointerdown',function(e){hideMenu();tipEl.style.display='none';
  if(e.pointerType==='touch'){PT[e.pointerId]={x:e.clientX,y:e.clientY};var ids=Object.keys(PT);
-  if(ids.length===2){drag=null;var a=PT[ids[0]],b=PT[ids[1]];pinch={d:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),a:Math.atan2(b.y-a.y,b.x-a.x),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pinch.d0=pinch.d;pinch.zm=0;goFree();return;}}
+  if(ids.length===2){drag=null;var a=PT[ids[0]],b=PT[ids[1]];pinch={d:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,zm:0,mv:0};pinch.d0=pinch.d;goFree();return;}}
  moved=0;px=e.clientX;py=e.clientY;
  if(e.button===2)drag={type:'none',rc:1};
  else if(e.button===1){e.preventDefault();drag={type:'pan'};}
@@ -1070,10 +1071,10 @@ cv.addEventListener('pointerdown',function(e){hideMenu();tipEl.style.display='no
  try{cv.setPointerCapture(e.pointerId);}catch(x){}});
 cv.addEventListener('pointermove',function(e){
  if(e.pointerType==='touch'&&PT[e.pointerId]){PT[e.pointerId].x=e.clientX;PT[e.pointerId].y=e.clientY;
-  if(pinch){var ids=Object.keys(PT);if(ids.length>=2){var a=PT[ids[0]],b=PT[ids[1]],d=Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),an=Math.atan2(b.y-a.y,b.x-a.x),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,da=an-pinch.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
-    if(!pinch.zm&&Math.abs(d-pinch.d0)>Math.max(16,pinch.d0*.09)){pinch.zm=1;pinch.d=d;}   // 손가락 사이가 뚜렷이 벌어질 때만 확대(밀어서 돌리는 동안 크기가 흔들리지 않게)
+  if(pinch){var ids=Object.keys(PT);if(ids.length>=2){var a=PT[ids[0]],b=PT[ids[1]],d=Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,mx=cx-pinch.cx,my=cy-pinch.cy;
+    if(!pinch.zm&&Math.abs(d-pinch.d0)>Math.max(16,pinch.d0*.09)){pinch.zm=1;pinch.d=d;}   // 손가락 사이가 뚜렷이 벌어질 때만 확대(밀어서 옮기는 동안 크기가 흔들리지 않게)
     if(pinch.zm){U3('zoom');tuDo('zoom',Math.abs(d-pinch.d)*1.6);des.r=clamp(des.r*pinch.d/d,.9,90);cam.r=des.r;pinch.d=d;}
-    var ks=TURN/Math.max(280,cv.clientWidth);if(Math.abs(cx-pinch.cx)+Math.abs(cy-pinch.cy)>3||Math.abs(da)>.03)U3('rot');tuDo('rot',Math.hypot(cx-pinch.cx,cy-pinch.cy)+Math.abs(da)*120);des.th-=(cx-pinch.cx)*ks+da*1.7;cam.th=des.th;des.ph=clamp(des.ph-(cy-pinch.cy)*ks*.62,.08,2.2);cam.ph=des.ph;pinch.a=an;pinch.cx=cx;pinch.cy=cy;}return;}}
+    pinch.mv+=Math.hypot(mx,my);if(pinch.mv>12)U3('pan');panBy(mx,my);pinch.cx=cx;pinch.cy=cy;}return;}}
  if(!drag){if(e.pointerType==='mouse'){var tn=performance.now();if(tn-hovT>90){hovT=tn;hov=pickX(e);}var h=pickAt(e);if(!(h&&h.k&&(h.k.mv||h.k.act||h.k.wk!=null))&&hov)h=hov;if(h&&h.k){tipEl.textContent=h.k.n+(h.k.t?' · '+h.k.t:'')+(h.k.m?' · 오른쪽 클릭 = 움직임 보기':'');tipEl.style.display='block';var r=stage.getBoundingClientRect();tipEl.style.left=(e.clientX-r.left+14)+'px';tipEl.style.top=(e.clientY-r.top+18)+'px';cv.style.cursor=h.k.mv?'move':(h.k.act||h.k.wk!=null?'pointer':'');}else{tipEl.style.display='none';cv.style.cursor='';}}return;}
  var dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved<4)return;if(!drag.u){drag.u=1;if(drag.type!=='none')U3({rot:'rot',pan:'pan'}[drag.type]||'mv');}
  if(drag.type==='move'){setRay(e);if(ray.ray.intersectPlane(gpl,hp)){var p={x:hp.x+drag.ox,z:hp.z+drag.oz};p=drag.key==='panel'?D.snapPanel(p):D.clampOut(p);drag.o.position.set(p.x,0,p.z);if(drag.key==='panel')drag.o.rotation.y=p.ry;P[drag.key]={x:p.x,z:p.z};hoses();doorLim();}return;}
@@ -1340,8 +1341,8 @@ var TU=null,tuEl=$('tut'),MS0='<rect x="24" y="10" width="52" height="80" rx="26
   ['zoom',90,'휠을 굴려 보세요','마우스로 가리킨 곳이 가까워지고 멀어집니다',MS0+'<rect class="h" x="44" y="24" width="12" height="24" rx="6"/><g class="mv v"><path d="M88 34V16m-6 7 6-7 6 7M88 58v18m-6-7 6 7 6-7"/></g>'],
   ['pan',120,'휠을 누른 채 끌어 보세요','화면이 옆과 위아래로 움직입니다 (휠이 없으면 Shift + 왼쪽 버튼)',MS0+'<rect class="h" x="44" y="24" width="12" height="24" rx="6"/><g class="mv"><path d="M14 50H2m5-6-6 6 6 6M86 50h12m-5-6 6 6-6 6"/></g>'],
   ['part',1,'부품에 오른쪽 클릭을 해 보세요','문·마스터·유압 유니트가 어떻게 움직이는지 보여 줍니다','<path class="h" d="M50 10v34h26V36a26 26 0 0 0-26-26z"/>'+MS0+'<path d="M50 10v34M24 44h52"/>']],
- t:[['pan',110,'한 손가락으로 끌어 보세요','화면이 움직입니다','<circle class="h" cx="50" cy="42" r="13"/><path d="M42 54v38M58 54v38"/><g class="mv"><path d="M26 42H8m6-6-6 6 6 6M74 42h18m-6-6 6 6-6 6"/></g>'],
-  ['rot',130,'두 손가락을 나란히 밀어 보세요','리프트가 돌아갑니다','<circle class="h" cx="36" cy="42" r="12"/><circle class="h" cx="64" cy="42" r="12"/><path d="M30 54v38M42 54v38M58 54v38M70 54v38"/><g class="mv"><path d="M18 42H4m5-5-5 5 5 5M82 42h14m-5-5 5 5-5 5"/></g>'],
+ t:[['rot',110,'한 손가락으로 끌어 보세요','리프트가 돌아갑니다','<circle class="h" cx="50" cy="42" r="13"/><path d="M42 54v38M58 54v38"/><g class="mv"><path d="M26 42H8m6-6-6 6 6 6M74 42h18m-6-6 6 6-6 6"/></g>'],
+  ['pan',110,'두 손가락을 나란히 밀어 보세요','화면이 옆과 위아래로 움직입니다','<circle class="h" cx="36" cy="42" r="12"/><circle class="h" cx="64" cy="42" r="12"/><path d="M30 54v38M42 54v38M58 54v38M70 54v38"/><g class="mv"><path d="M18 42H4m5-5-5 5 5 5M82 42h14m-5-5 5 5-5 5"/></g>'],
   ['zoom',70,'두 손가락을 벌려 보세요','가까워지고, 오므리면 멀어집니다','<circle class="h" cx="30" cy="64" r="12"/><circle class="h" cx="70" cy="30" r="12"/><g class="mv"><path d="M20 76 8 88m0-9v9h9M80 20 92 8m-9 0h9v9"/></g>'],
   ['part',1,'부품을 길게 눌러 보세요','문·마스터·유압 유니트가 어떻게 움직이는지 보여 줍니다','<circle class="h" cx="50" cy="42" r="13"/><circle class="mv z" cx="50" cy="42" r="24"/><path d="M42 54v38M58 54v38"/>']]};
 function tuFirst(){var s=null;try{s=localStorage.getItem('gs3d_tut');}catch(e){}if(!s)tuStart();}
