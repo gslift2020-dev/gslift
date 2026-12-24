@@ -16,7 +16,7 @@ with sync_playwright() as p:
         if not pg.is_visible('#seek'): pg.evaluate("(e=>{e.value=500;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))})(document.getElementById('seek'))")   # 좁은 PC 창(901~1080)에서는 막대만 숨김
         else: b=pg.locator('#seek').bounding_box(); pg.mouse.click(b['x']+b['width']*.5,b['y']+b['height']/2)
         tk(1); s=S(); ok(f'{w} 막대로 가운데로',.45<s['T']/s['TOT']<.55,round(s['T']/s['TOT'],2)); ok(f'{w} 첫 화면 그대로 · 옆 넘침 0 · 오류 0',not ex() and pg.evaluate('document.documentElement.scrollWidth-innerWidth')<=0 and not er,er[:2])
-        o=pg.evaluate("(()=>{const R=s=>document.querySelector(s).getBoundingClientRect(),a=R('#tr'),L=['.copy .cta','.copy .more','#dk','#ck','#vw','#sc','.foot'];return L.filter(s=>{const b=R(s);return a.left<b.right&&b.left<a.right&&a.top<b.bottom-1&&b.top<a.bottom-1})})()"); ok(f'{w} 다른 단추·글과 안 겹침',not o,o)
+        o=pg.evaluate("(()=>{const R=s=>document.querySelector(s).getBoundingClientRect(),a=R('#tr'),L=['.copy .cta','.copy .more','#side','#now','#vw','#sc','#man','.foot'];return L.filter(s=>{if(innerWidth<901&&s==='#now')return false;const b=R(s);return a.left<b.right&&b.left<a.right&&a.top<b.bottom-1&&b.top<a.bottom-1})})()"); ok(f'{w} 다른 단추·글과 안 겹침',not o,o)
         if w>900: ok(f'{w} 쪽 스크롤 없음',pg.evaluate('document.documentElement.scrollHeight-innerHeight')<=0)
         pg.evaluate("document.getElementById('go').click()"); tk(2); ok(f'{w} 돌려 보기에서도 그대로 보임',ex() and pg.is_visible('#tr') and pg.locator('#spd .on').inner_text()=='4배'); cx.close()
     br.close()

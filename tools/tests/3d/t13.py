@@ -18,7 +18,7 @@ with sync_playwright() as p:
                 e=pg.locator(f'[name={k}]').first
                 e.select_option(v) if e.evaluate('e=>e.tagName')=='SELECT' else e.fill(v)
         def back(): pg.evaluate("document.getElementById('ask').click()"); rows=pg.evaluate("[...document.querySelectorAll('#dbox tr')].map(t=>[t.children[0].textContent,t.children[1].textContent,t.className])"); pg.click('#dbox a.p'); pg.wait_for_url('**/?*'); pg.wait_for_timeout(400); return rows
-        S=lambda:pg.evaluate('window.__state()'); n=f'{w} '
+        S=lambda:(pg.evaluate('window.__tick(.001,1)'),pg.evaluate('window.__state()'))[1]; n=f'{w} '
         fill({}); ok(n+'아무것도 안 적으면 카드 없음',not pg.is_visible('#f3c'))
         full=dict(name='시험',phone='010-1234-5678',stops='3개 층',load='2톤',dir='직관통형 (ㄱ자)',travel='7.25',place='건물 실내',hole='공사 중',pit='이미 파 놓음',outDoor='셔터',inDoor='봉셔터',cargo='롤테이너',w='1700',d='1500',h='2100')
         fill(full); ok(n+'다 적으면 카드 · 11가지',pg.is_visible('#f3c') and '11가지' in pg.inner_text('#f3cT'),pg.inner_text('#f3cT')); g0=pg.evaluate(GET)

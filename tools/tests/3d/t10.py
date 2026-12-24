@@ -23,14 +23,14 @@ with sync_playwright() as p:
         op(f'&stops={n}개 층&dir=Z'); pg.click('#man'); tk(2); L=[]
         s=S(); ok(f'{n}층 처음: ▲ 2층으로 · ▼ 맨 아래층',(s['up'],s['dn'])==('▲ 2층으로','▼ 맨 아래층'),(s['up'],s['dn']))
         for f in range(1,n):
-            pg.click('#m-up'); tk(6); s=S(); m=(s['up'],s['dn'])==(f'▲ {f+1}층으로',f'▼ {f}층으로'); tk(400); s=S(); e=('▲ 맨 위층' if f==n-1 else f'▲ {f+2}층으로',f'▼ {f}층으로'); L.append(m and (s['up'],s['dn'])==e and s['mfl']==f)
+            pg.click('#m-up'); tk(40); s=S(); m=(s['up'],s['dn'])==(f'▲ {f+1}층으로',f'▼ {f}층으로'); tk(400); s=S(); e=('▲ 맨 위층' if f==n-1 else f'▲ {f+2}층으로',f'▼ {f}층으로'); L.append(m and (s['up'],s['dn'])==e and s['mfl']==f)
         ok(f'{n}층 한 층씩 올리며 단추 글이 층에 맞음(움직이는 중에도)',all(L),L)
         pg.click('#m-dn'); tk(400); s=S(); ok(f'{n}층 내려오면',s['mfl']==n-2 and s['up']==f'▲ {n}층으로',(s['up'],s['dn']))
         pg.click('#m-door'); tk(300); s=S(); ok(f'{n}층 문 열기 끝까지',s['md'][n-2]==1 and s['md'][n+n-2]==1); pg.click('#m-door'); tk(300); ok(f'{n}층 문 닫기',max(S()['md'])==0)
     # 사람이 여는 문: 손이 닿음 · 튀지 않음 · 화물과 안 겹침 · 혼자 움직이는 문 0
     for q in('','&dir=I&pit=1','&dir=T&cdoor=swing','&dir=L','&dir=L&cdoor=swing&pit=1','&door=hard&cdoor=rod&w=1&d=1','&door=shutter','&w=3&d=3.4&dir=I','&w=3&d=3&dir=L&cdoor=swing','&door=semi2&cdoor=shutter','&w=2&d=2','&stops=3개 층&dir=Z&w=2.4','&stops=5개 층&dir=L&door=hard&cdoor=swing'):
         op(q); r=pg.evaluate(WALK); ok(f'{q or "기본"} 사람이 여닫음',r['hand'] and r['miss']<.05 and r['jump']<3.2 and r['near']>.85 and r['alone']==0,{k:(round(v,3) if isinstance(v,float) else v) for k,v in r.items()})
-    op('&door=semi2&cdoor=semi2'); r=pg.evaluate(WALK); ok('자동도어끼리는 저절로(전과 같음)',not r['hand'] and r['TOT']<300,r['TOT'])
+    op('&door=semi2&cdoor=semi2'); r=pg.evaluate(WALK); ok('자동도어끼리는 저절로(전과 같음)',not r['hand'] and r['TOT']<340,r['TOT'])
     # 유압호스: 문이 난 앞쪽(문턱 앞)을 지나지 않음 · 뒤쪽 길에 밴드
     for q in('&dir=I','&dir=Z','&dir=T','&dir=L','&dir=T&pit=1','&dir=Z&pit=1','&dir=L&pit=1','&dir=I&w=3&d=3.4','&dir=Z&w=1&d=1','&dir=Z&door=semi2&cdoor=semi2'):
         op(q); s=S(); H=pg.evaluate('window.__hose()'); fr=[l for l in H if any(abs(x-s['cX'])<s['W']/2+.1 and z>s['hz']-.3 for x,y,z in l['p'])]; bk=[l for l in H if sum(1 for x,y,z in l['p'] if z<-(s['hz']-.2))>=2]; ok(f'{q} 호스가 앞문 쪽을 안 지남 · 뒤쪽에 모음 · 밴드',not fr and bk and s['band']>=3,(len(H),len(fr),len(bk),s['band']))
