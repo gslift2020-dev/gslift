@@ -230,3 +230,19 @@ body.light .wm{filter:none;opacity:.6}
  .stage:not(.ex) .side{scroll-margin-top:calc(max(44vh,290px) + 8px)}
  .stage.nc .copy{display:block;opacity:1}.stage.nc .copy *{pointer-events:auto!important}.stage.nc .top{display:none}
 }
+/* 처음 안내(튜토리얼) — 카드는 누름을 막지 않아 그 위에서도 끌어 볼 수 있음(단추만 눌림) */
+.tut{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,calc(100% - 36px));padding:18px 20px 16px;border-radius:20px;background:rgba(14,18,24,.9);border:1px solid rgba(255,255,255,.18);color:#fff;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,background .25s}
+.tut.on{opacity:1;visibility:visible}.tut.dim{opacity:.62}.tut.done{opacity:1}
+.tut em{position:absolute;left:18px;top:15px;font-style:normal;font-size:12px;font-weight:800;color:var(--y)}
+.tut svg{width:96px;height:96px;display:block;margin:4px auto 10px;overflow:visible;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.tut svg .h{fill:var(--y);stroke:var(--y)}.tut svg .mv{stroke:var(--y);animation:tuM 1.3s ease-in-out infinite alternate}.tut svg .mv.v{animation-name:tuV}.tut svg .mv.z{animation-name:tuZ;transform-origin:50px 42px}.tut svg .ck{stroke:#3ddc84;stroke-width:9}
+.tut.done svg{opacity:.35}.tut.done b{color:#3ddc84}
+@keyframes tuM{from{transform:translateX(-5px)}to{transform:translateX(5px)}}@keyframes tuV{from{transform:translateY(-4px)}to{transform:translateY(4px)}}@keyframes tuZ{from{transform:scale(.7);opacity:.3}to{transform:scale(1.15)}}
+.tut b{display:block;font-size:18px;line-height:1.4;word-break:keep-all}.tut span{display:block;margin-top:5px;font-size:13.5px;line-height:1.5;color:#c4cdd8;word-break:keep-all}
+.tut .ds{display:flex;gap:6px;justify-content:center;margin:13px 0 12px}.tut .ds i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28)}.tut .ds i.on{background:var(--y);width:18px;border-radius:5px}
+.tut .bt{display:flex;gap:8px;justify-content:center}.tut .bt button{pointer-events:auto;flex:1;max-width:150px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;border-radius:10px;padding:10px 8px;font-size:14px;font-weight:800;cursor:pointer}.tut .bt button:hover{background:rgba(255,255,255,.1)}.tut .bt .p,.tut .bt .p:hover{background:var(--gs);border-color:var(--gs)}
+.tuP .side{outline:3px solid var(--y);outline-offset:2px}
+.hint button{pointer-events:auto;border:0;background:none;padding:0;color:var(--ink);font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (min-width:901px){.stage.ex .tut{left:calc(50% - 168px)}}
+@media (max-width:900px){.tut{position:fixed;padding:14px 16px 12px}.tut svg{width:72px;height:72px;margin:0 auto 6px}.tut b{font-size:16.5px}}
+.stage.sv .hint button{pointer-events:none}

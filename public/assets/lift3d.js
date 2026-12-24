@@ -522,14 +522,16 @@ function build(){
    var r=new THREE.Mesh(ge,C.chk);r.rotation.x=-Math.PI/2+(rx||0);r.position.set(x,y,z);r.receiveShadow=true;r.castShadow=!!rx;par.add(r);return r;}
  function faceGrp(k){var F=FC[k],q=new THREE.Group();q.position.set(k==='L'?0:F.x,0,k==='L'?F.z:0);q.rotation.y=F.ry;g.add(q);return q;}
  // 1층 슬로프(피트 없을 때): 문턱 100각 + 체크판
- if(!PIT)DF[0].forEach(function(k){var L=SLP,q=faceGrp(k),w=FC[k].w+.2;chkTop(q,w,Math.sqrt(L*L+SILL*SILL),0,SILL/2+.002,hz+L/2+.03,Math.atan2(SILL,L));box(q,w,SILL,.13,C.grayD,0,SILL/2,hz-.035);});
+ if(!PIT)DF[0].forEach(function(k){var L=SLP,q=faceGrp(k),w=FC[k].w+.2;chkTop(q,w,Math.sqrt(L*L+SILL*SILL),0,SILL/2+.002,hz+L/2+.03,Math.atan2(SILL,L));box(q,w,SILL,.13,C.grayD,0,SILL/2,hz-.035);
+  // 자동도어 외부 문은 카 ~ 승강로 안쪽 면이 250(도면 규칙)이라 그대로 두면 바닥이 빔 → 슬로프 높이 그대로 체크판 발판을 카 끝에서 20 까지 이어 붙임(과장 12-24 「거리가 너무 멀어집니다」)
+  D.stepGap=semiO?.02:clr;if(semiO){var a0=FC[k].h-.1-clr+.02,a1=FC[k].h+.03,dp=a1-a0;chkTop(q,w,dp,0,SILL+.002,(a0+a1)/2);box(q,w,.05,dp-.004,C.steel,0,SILL-.026,(a0+a1)/2);[-1,0,1].forEach(function(i){box(q,.05,SILL-.05,.05,C.grayD,i*(w/2-.05),(SILL-.05)/2,a0+.03);});}});
  // 실턱(과장 12-23 · 도면 규칙 sill): 바닥에 평평하게 붙는 체크판 3.2T — 카박스 바깥 폭 + 100(양옆 50씩 — 안 폭 + 200, 도면 8벌과 같음) × 내미는 길이 300, 카 바닥 끝에서 15 띄움(자동도어 20), 카 쪽은 아래로 접음, 핀앙카 두 줄
  //  피트 있음 = 1·2층 모두 · 피트 없음 = 1층은 슬로프, 2층이 실턱
  D.sills=[];
- FY.forEach(function(fyy,f){if(!f&&!PIT)return;DF[f].forEach(function(k){var F=FC[k],q=faceGrp(k),w=F.w+.2,gp=(semiC||semiO)?.02:.015,z0=F.h-.1-clr+gp,y=FY[f];
-   box(q,w,.004,.3,C.steel,0,y+.003,z0+.15,1);chkTop(q,w,.3,0,y+.0065,z0+.15);box(q,w,.05,.004,C.steel,0,y-.02,z0+.002,1);
-   var n=Math.max(1,Math.round((w-.04)/.15)),st=(w-.04)/n,i;for(i=0;i<=n;i++)bolt(q,-w/2+.02+st*i,y,z0+.28);for(i=0;i<n;i++)bolt(q,-w/2+.02+st*(i+.5),y,z0+.05);
-   D.sills.push({f:f,k:k,w:w,d:.3,gap:gp,y:y});});});
+ FY.forEach(function(fyy,f){if(!f&&!PIT)return;DF[f].forEach(function(k){var F=FC[k],q=faceGrp(k),w=F.w+.2,gp=(semiC||semiO)?.02:.015,z0=F.h-.1-clr+gp,y=FY[f],sd=semiO?.5:.3;   // 외부 자동도어는 카와 승강로 사이가 넓어 실턱도 500(디에이치 2UP 도면 2250 × 500)
+   box(q,w,.004,sd,C.steel,0,y+.003,z0+sd/2,1);chkTop(q,w,sd,0,y+.0065,z0+sd/2);box(q,w,.05,.004,C.steel,0,y-.02,z0+.002,1);
+   var n=Math.max(1,Math.round((w-.04)/.15)),st=(w-.04)/n,i;for(i=0;i<=n;i++)bolt(q,-w/2+.02+st*i,y,z0+sd-.02);for(i=0;i<n;i++)bolt(q,-w/2+.02+st*(i+.5),y,z0+.05);
+   D.sills.push({f:f,k:k,w:w,d:sd,gap:gp,y:y});});});
  function bolt(q,x,y,z){var o=new THREE.Mesh(UB8,C.chrome);o.scale.set(.009,.006,.009);o.position.set(x,y+.0095,z);q.add(o);}
 
  // ── 2층 바닥(메자닌) · 난간 ──
@@ -1004,7 +1006,7 @@ function picks(){var g=G,u=D.unit.position,p=D.panel.position,cy=D.car.position.
  D.cdr.forEach(function(r){L.push({n:'카 문 · '+CN[P.cdoor],m:'cdoor',a:r,b:cb({x:g.cX,z:g.cZ,ry:r.ry},r.w/2,r.out-.1,r.out+.02,cy,cy+g.CH)});});
  g.ms.forEach(function(M){L.push({n:'마스터 (H빔 · 유압 실린더 · 체인)',m:'drive',a:M,b:cb({x:M.x,z:M.z,ry:M.ry+Math.PI/2},M.mw/2,-.11,.11,-g.PIT,g.MH)});});
  D.doors.forEach(function(r){var y=r.f?g.FY[r.f]:SILL;L.push({n:FN(r.f)+' 외부 도어 · '+DN[P.door],m:'door',a:r,b:cb(r.face,r.face.w/2+.15,-.08,.08,y,y+g.dH+.08)});});
- D.sills.forEach(function(q){var F=D.fc[q.k];L.push({n:'실턱 (체크판 '+Math.round(q.w*1000).toLocaleString('en-US')+' × 300)',m:'load',a:{f:q.f},b:cb(F,q.w/2,F.h*0-.1,.24,q.y-.02,q.y+.03)});});
+ D.sills.forEach(function(q){var F=D.fc[q.k];L.push({n:'실턱 (체크판 '+Math.round(q.w*1000).toLocaleString('en-US')+' × '+Math.round(q.d*1000)+')',m:'load',a:{f:q.f},b:cb(F,q.w/2,F.h*0-.1,.24,q.y-.02,q.y+.03)});});
  D.stn.forEach(function(a,f){a.getWorldPosition(v3);L.push({n:FN(f)+' 조작반',t:'누르면 직접 운전',s:1,act:'man',m:'lift',b:B3(v3.x-.09,v3.y-.22,v3.z-.1,v3.x+.09,v3.y+.22,v3.z+.1)});});
  D.pal.forEach(function(P,i){var c=P.position;L.push({n:'화물 ('+KN[g.kind[i]]+(g.kind[i]==='roll'?')':' · 팔레트)'),s:1,m:'load',a:{p:i},b:B3(c.x-.56,c.y,c.z-.56,c.x+.56,c.y+1.02,c.z+.56)});});
  g.sv.forEach(function(f){var k=D.trk[f].root.position,w=D.wk[f].root.position;L.push({n:'핸드 파레트 트럭',s:1,m:'load',a:{f:f},b:B3(k.x-.3,k.y,k.z-.3,k.x+.3,k.y+.5,k.z+.3)});
@@ -1040,13 +1042,13 @@ function openMenu(e){var h=pickAt(e),items=[];menuEl.innerHTML='';var t=document
  var r=stage.getBoundingClientRect();menuEl.style.display='block';menuEl.style.left=clamp(e.clientX-r.left,8,r.width-menuEl.offsetWidth-8)+'px';menuEl.style.top=clamp(e.clientY-r.top,8,r.height-menuEl.offsetHeight-8)+'px';}
 cv.addEventListener('contextmenu',function(e){e.preventDefault();});
 // ── 둘러보기(6차, 과장 「끌어서 위치를 이동해서 자연스럽게」) ──
-//  끌기 = 화면 이동(지도처럼) · 휠을 누른 채 끌기(7차, 과장 12-23 — 전에는 우클릭 끌기) = 돌려 보기 · 우클릭 = 메뉴 · 휠 = 가리킨 곳으로 확대 · 손가락 하나 = 고른 동작, 둘 = 나란히 밀어 돌리기 + 벌려 확대(비틀어도 돌아감, 과장 12-23 「잘 안 되고 느리다」)
-var tool='pan',PT={},pinch=null,hold=false,TURN=4.9;   // TURN = 두 손가락을 화면 폭만큼 밀 때 도는 양(라디안, 약 280도)
+//  마우스: 왼쪽 끌기 = 돌려 보기 · 휠을 누른 채 끌기 = 화면 이동(과장 12-24 — 12-23에는 반대) · Shift+왼쪽 = 다른 쪽 · 우클릭 = 부품 움직임/메뉴 · 휠 = 가리킨 곳으로 확대 · 손가락 하나 = 고른 동작, 둘 = 나란히 밀어 돌리기 + 벌려 확대(비틀어도 돌아감, 과장 12-23 「잘 안 되고 느리다」)
+var TOUCH=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),tool=TOUCH?'pan':'rot',PT={},pinch=null,hold=false,TURN=4.9;   // TURN = 두 손가락을 화면 폭만큼 밀 때 도는 양(라디안, 약 280도)
 function limT(){des.tx=clamp(des.tx,-14,14);des.tz=clamp(des.tz,-14,14);des.ty=clamp(des.ty,-.3,G.HH+2);}
-function panBy(dx,dy){if(mode!=='free')goFree();camera.updateMatrixWorld();var k=cam.r*Math.tan(camera.fov*Math.PI/360)*2/cv.clientHeight,rt=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),uv=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+function panBy(dx,dy){tuDo('pan',Math.hypot(dx,dy));if(mode!=='free')goFree();camera.updateMatrixWorld();var k=cam.r*Math.tan(camera.fov*Math.PI/360)*2/cv.clientHeight,rt=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),uv=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
  des.tx+=(-dx*rt.x+dy*uv.x)*k;des.ty+=(-dx*rt.y+dy*uv.y)*k;des.tz+=(-dx*rt.z+dy*uv.z)*k;limT();cam.tx=des.tx;cam.ty=des.ty;cam.tz=des.tz;}
-function rotBy(dx,dy,t){if(mode!=='free'&&mode!=='focus')goFree();var k=t?TURN/Math.max(280,cv.clientWidth):.006;des.th-=dx*k;des.ph=clamp(des.ph-dy*(t?k*.62:.004),.08,2.2);cam.th=des.th;cam.ph=des.ph;}
-function zoomBy(f,h){if(mode!=='free'){zoomK=clamp(zoomK*f,.2,2.2);return;}var r0=des.r,r1=clamp(r0*f,.9,90);
+function rotBy(dx,dy,t){tuDo('rot',Math.hypot(dx,dy));if(mode!=='free'&&mode!=='focus')goFree();var k=t?TURN/Math.max(280,cv.clientWidth):.006;des.th-=dx*k;des.ph=clamp(des.ph-dy*(t?k*.62:.004),.08,2.2);cam.th=des.th;cam.ph=des.ph;}
+function zoomBy(f,h){tuDo('zoom',Math.abs(Math.log(f))*400);if(mode!=='free'){zoomK=clamp(zoomK*f,.2,2.2);return;}var r0=des.r,r1=clamp(r0*f,.9,90);
  if(h&&r1<r0){var k=1-r1/r0;des.tx+=(h.x-des.tx)*k;des.ty+=(h.y-des.ty)*k;des.tz+=(h.z-des.tz)*k;limT();}des.r=r1;}
 function setTool(t){tool=t;[].forEach.call(document.querySelectorAll('#tool button'),function(b){b.classList.toggle('on',b.dataset.t===t);});}
 [].forEach.call(document.querySelectorAll('#tool button'),function(b){b.addEventListener('click',function(){setTool(b.dataset.t);});});
@@ -1058,10 +1060,10 @@ cv.addEventListener('pointerdown',function(e){hideMenu();tipEl.style.display='no
   if(ids.length===2){drag=null;var a=PT[ids[0]],b=PT[ids[1]];pinch={d:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),a:Math.atan2(b.y-a.y,b.x-a.x),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pinch.d0=pinch.d;pinch.zm=0;goFree();return;}}
  moved=0;px=e.clientX;py=e.clientY;
  if(e.button===2)drag={type:'none',rc:1};
- else if(e.button===1){e.preventDefault();drag={type:'rot'};}
+ else if(e.button===1){e.preventDefault();drag={type:'pan'};}
  else if(e.button===0){var h=pickAt(e),alt=e.shiftKey||e.ctrlKey;
-  if(h&&h.k&&h.k.mv){var o=h.k.mv==='unit'?D.unit:D.panel;setRay(e);ray.ray.intersectPlane(gpl,hp);drag={type:'move',o:o,key:h.k.mv,ox:o.position.x-hp.x,oz:o.position.z-hp.z};}
-  else if(h&&h.k&&h.k.wk!=null&&!MN.on)drag={type:'wk',f:h.k.wk,hit:h};
+  if(h&&h.k&&h.k.mv&&!TU){var o=h.k.mv==='unit'?D.unit:D.panel;setRay(e);ray.ray.intersectPlane(gpl,hp);drag={type:'move',o:o,key:h.k.mv,ox:o.position.x-hp.x,oz:o.position.z-hp.z};}
+  else if(h&&h.k&&h.k.wk!=null&&!MN.on&&!TU)drag={type:'wk',f:h.k.wk,hit:h};
   else drag={type:alt?(tool==='pan'?'rot':'pan'):tool,hit:h};}
  else return;
  if(e.pointerType==='touch')longPress(e);
@@ -1070,15 +1072,15 @@ cv.addEventListener('pointermove',function(e){
  if(e.pointerType==='touch'&&PT[e.pointerId]){PT[e.pointerId].x=e.clientX;PT[e.pointerId].y=e.clientY;
   if(pinch){var ids=Object.keys(PT);if(ids.length>=2){var a=PT[ids[0]],b=PT[ids[1]],d=Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),an=Math.atan2(b.y-a.y,b.x-a.x),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,da=an-pinch.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
     if(!pinch.zm&&Math.abs(d-pinch.d0)>Math.max(16,pinch.d0*.09)){pinch.zm=1;pinch.d=d;}   // 손가락 사이가 뚜렷이 벌어질 때만 확대(밀어서 돌리는 동안 크기가 흔들리지 않게)
-    if(pinch.zm){U3('zoom');des.r=clamp(des.r*pinch.d/d,.9,90);cam.r=des.r;pinch.d=d;}
-    var ks=TURN/Math.max(280,cv.clientWidth);if(Math.abs(cx-pinch.cx)+Math.abs(cy-pinch.cy)>3||Math.abs(da)>.03)U3('rot');des.th-=(cx-pinch.cx)*ks+da*1.7;cam.th=des.th;des.ph=clamp(des.ph-(cy-pinch.cy)*ks*.62,.08,2.2);cam.ph=des.ph;pinch.a=an;pinch.cx=cx;pinch.cy=cy;}return;}}
+    if(pinch.zm){U3('zoom');tuDo('zoom',Math.abs(d-pinch.d)*1.6);des.r=clamp(des.r*pinch.d/d,.9,90);cam.r=des.r;pinch.d=d;}
+    var ks=TURN/Math.max(280,cv.clientWidth);if(Math.abs(cx-pinch.cx)+Math.abs(cy-pinch.cy)>3||Math.abs(da)>.03)U3('rot');tuDo('rot',Math.hypot(cx-pinch.cx,cy-pinch.cy)+Math.abs(da)*120);des.th-=(cx-pinch.cx)*ks+da*1.7;cam.th=des.th;des.ph=clamp(des.ph-(cy-pinch.cy)*ks*.62,.08,2.2);cam.ph=des.ph;pinch.a=an;pinch.cx=cx;pinch.cy=cy;}return;}}
  if(!drag){if(e.pointerType==='mouse'){var tn=performance.now();if(tn-hovT>90){hovT=tn;hov=pickX(e);}var h=pickAt(e);if(!(h&&h.k&&(h.k.mv||h.k.act||h.k.wk!=null))&&hov)h=hov;if(h&&h.k){tipEl.textContent=h.k.n+(h.k.t?' · '+h.k.t:'')+(h.k.m?' · 오른쪽 클릭 = 움직임 보기':'');tipEl.style.display='block';var r=stage.getBoundingClientRect();tipEl.style.left=(e.clientX-r.left+14)+'px';tipEl.style.top=(e.clientY-r.top+18)+'px';cv.style.cursor=h.k.mv?'move':(h.k.act||h.k.wk!=null?'pointer':'');}else{tipEl.style.display='none';cv.style.cursor='';}}return;}
  var dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved<4)return;if(!drag.u){drag.u=1;if(drag.type!=='none')U3({rot:'rot',pan:'pan'}[drag.type]||'mv');}
  if(drag.type==='move'){setRay(e);if(ray.ray.intersectPlane(gpl,hp)){var p={x:hp.x+drag.ox,z:hp.z+drag.oz};p=drag.key==='panel'?D.snapPanel(p):D.clampOut(p);drag.o.position.set(p.x,0,p.z);if(drag.key==='panel')drag.o.rotation.y=p.ry;P[drag.key]={x:p.x,z:p.z};hoses();doorLim();}return;}
  if(drag.type==='wk'){setRay(e);if(ray.ray.intersectPlane(wkPlane(drag.f),hp)){var w=WK[drag.f],dk=G.dk[drag.f],lim=drag.f?dk.x0-.3:9,lo=toL(drag.f,hp.x,hp.z),wo;w.on=1;w.drag=1;w.ret=1;w.shake=0;wo=toW(drag.f,clamp(lo.x,-lim,lim),drag.f?clamp(lo.z,Math.min(dk.zb,-G.D/2)+.3,Math.max(dk.zb,G.D/2)-.3):clamp(lo.z,-9,9));w.x=wo.x;w.z=wo.z;hold=true;}return;}
  if(drag.type==='rot')rotBy(dx,dy,e.pointerType==='touch');else if(drag.type!=='none')panBy(dx,dy);});
 cv.addEventListener('mousedown',function(e){if(e.button===1)e.preventDefault();});cv.addEventListener('auxclick',function(e){if(e.button===1)e.preventDefault();});   // 휠을 눌러도 쪽이 저절로 굴러가지 않게
-function rclick(e){hideMenu();var h=pickX(e);if(h&&h.k&&h.k.m)playM(h.k.m,h.k.a,h.k.n);else openMenu(e);}   // 부품 = 그 움직임을 바로 재생(과장 12-23 5번) · 빈 바닥 = 메뉴
+function rclick(e){hideMenu();tuDo('part',999);var h=pickX(e);if(h&&h.k&&h.k.m)playM(h.k.m,h.k.a,h.k.n);else openMenu(e);}   // 부품 = 그 움직임을 바로 재생(과장 12-23 5번) · 빈 바닥 = 메뉴
 function endDrag(e){clearTimeout(lpT);if(e.pointerType==='touch'){delete PT[e.pointerId];if(Object.keys(PT).length<2)pinch=null;}
  var d=drag;drag=null;if(!d)return;
  if(d.type==='wk'){var w=WK[d.f];if(!w.drag){w.wave=1.7;return;}   // 끌지 않고 누르기만 → 손 인사
@@ -1095,7 +1097,7 @@ cv.addEventListener('dblclick',function(e){var h=pickAt(e);if(h&&!(h.k&&(h.k.wk!
 // 휠: 가리킨 곳으로 확대·축소. 가장 멀리 본 상태에서 아래로 굴리면 쪽이 내려가도록 그대로 둠
 cv.addEventListener('wheel',function(e){var out=e.deltaY>0;if(out&&(mode==='free'?des.r>=44.9:zoomK>=2.19))return;e.preventDefault();U3('zoom');var h=(mode==='free'&&!out)?pickAt(e):null;zoomBy(Math.exp(e.deltaY*.0012),h&&h.p);},{passive:false});
 window.addEventListener('keydown',function(e){var tg=(e.target&&e.target.tagName)||'';
- if(e.key==='Escape'){if(dlgEl.classList.contains('on'))closeDlg();else if(menuEl.style.display==='block')hideMenu();else if(MN.on)setMan(false);else if(ex)setEx(false);return;}
+ if(e.key==='Escape'){if(TU){tuEnd();return;}if(dlgEl.classList.contains('on'))closeDlg();else if(menuEl.style.display==='block')hideMenu();else if(MN.on)setMan(false);else if(ex)setEx(false);return;}
  if(!ex||/INPUT|SELECT|TEXTAREA/.test(tg))return;
  var k={ArrowLeft:[34,0],ArrowRight:[-34,0],ArrowUp:[0,26],ArrowDown:[0,-26]}[e.key];if(k){e.preventDefault();rotBy(k[0],k[1]);}});
 
@@ -1331,7 +1333,29 @@ function step(dt){if(DM&&DM.t>=DM.d.dur)stopDM();var s=DM?demoState(dt):(MN.on?m
  phEl.textContent=BLK?'모터가 문 앞을 막음':s.name;rdEl.textContent=(s.carY<.01?0:s.carY+SILL).toFixed(1)+' m';pgEl.style.width=(s.prog*100).toFixed(1)+'%';lampEl.className='lamp'+(s.beacon?' r':'');
  if(!MN.on&&!DM&&!seeking)seekEl.value=Math.round(s.t/TOT*1000);}
 // ── 두 단계: 처음 화면(보기) ↔ 직접 돌려 보기 ──
-function setEx(on,withPins){if(on)U3('ex');if(on&&withPins)U3('safe');stopDM(false);ex=on;stage.classList.toggle('ex',on);hideMenu();tipEl.style.display='none';if(!on){if(MN.on)setMan(false);mode='auto';focus=-1;zoomK=1;pinsOn=false;setMesh(false);}else if(withPins)pinsOn=true;resize();syncUI();}
+// ── 처음 안내(과장 12-24 「여타 프로그램처럼 맨 처음에 튜토리얼」): 「직접 돌려 보기」를 처음 열 때 가운데에서 한 가지씩, 실제로 해 보면 다음으로. 한 번 본 기기에서는 다시 안 뜸(「조작법 다시 보기」로 다시 봄)
+//  k = 해야 할 동작 · n = 했다고 볼 만큼(px)
+var TU=null,tuEl=$('tut'),MS0='<rect x="24" y="10" width="52" height="80" rx="26"/>',TUS={
+ m:[['rot',150,'왼쪽 버튼을 누른 채 끌어 보세요','리프트가 돌아갑니다','<path class="h" d="M50 10v34H24V36a26 26 0 0 1 26-26z"/>'+MS0+'<path d="M50 10v34M24 44h52"/><g class="mv"><path d="M14 50H2m5-6-6 6 6 6M86 50h12m-5-6 6 6-6 6"/></g>'],
+  ['zoom',90,'휠을 굴려 보세요','마우스로 가리킨 곳이 가까워지고 멀어집니다',MS0+'<rect class="h" x="44" y="24" width="12" height="24" rx="6"/><g class="mv v"><path d="M88 34V16m-6 7 6-7 6 7M88 58v18m-6-7 6 7 6-7"/></g>'],
+  ['pan',120,'휠을 누른 채 끌어 보세요','화면이 옆과 위아래로 움직입니다 (휠이 없으면 Shift + 왼쪽 버튼)',MS0+'<rect class="h" x="44" y="24" width="12" height="24" rx="6"/><g class="mv"><path d="M14 50H2m5-6-6 6 6 6M86 50h12m-5-6 6 6-6 6"/></g>'],
+  ['part',1,'부품에 오른쪽 클릭을 해 보세요','문·마스터·유압 유니트가 어떻게 움직이는지 보여 줍니다','<path class="h" d="M50 10v34h26V36a26 26 0 0 0-26-26z"/>'+MS0+'<path d="M50 10v34M24 44h52"/>']],
+ t:[['pan',110,'한 손가락으로 끌어 보세요','화면이 움직입니다','<circle class="h" cx="50" cy="42" r="13"/><path d="M42 54v38M58 54v38"/><g class="mv"><path d="M26 42H8m6-6-6 6 6 6M74 42h18m-6-6 6 6-6 6"/></g>'],
+  ['rot',130,'두 손가락을 나란히 밀어 보세요','리프트가 돌아갑니다','<circle class="h" cx="36" cy="42" r="12"/><circle class="h" cx="64" cy="42" r="12"/><path d="M30 54v38M42 54v38M58 54v38M70 54v38"/><g class="mv"><path d="M18 42H4m5-5-5 5 5 5M82 42h14m-5-5 5 5-5 5"/></g>'],
+  ['zoom',70,'두 손가락을 벌려 보세요','가까워지고, 오므리면 멀어집니다','<circle class="h" cx="30" cy="64" r="12"/><circle class="h" cx="70" cy="30" r="12"/><g class="mv"><path d="M20 76 8 88m0-9v9h9M80 20 92 8m-9 0h9v9"/></g>'],
+  ['part',1,'부품을 길게 눌러 보세요','문·마스터·유압 유니트가 어떻게 움직이는지 보여 줍니다','<circle class="h" cx="50" cy="42" r="13"/><circle class="mv z" cx="50" cy="42" r="24"/><path d="M42 54v38M58 54v38"/>']]};
+function tuFirst(){var s=null;try{s=localStorage.getItem('gs3d_tut');}catch(e){}if(!s)tuStart();}
+function tuStart(){TU={i:0,s:0,L:TUS[TOUCH?'t':'m'],ok:0};tuDraw();if(window.innerWidth<=900)cv.scrollIntoView({block:'center'});}
+function tuEnd(quiet){if(!TU)return;clearTimeout(TU.ok);TU=null;tuEl.classList.remove('on');stage.classList.remove('tuP');if(!quiet)try{localStorage.setItem('gs3d_tut','1');}catch(e){}}
+function tuNext(){if(!TU)return;clearTimeout(TU.ok);TU.ok=0;TU.i++;TU.s=0;if(TU.i>TU.L.length)tuEnd();else tuDraw();}
+function tuDraw(){var n=TU.L.length,i=TU.i,e=TU.L[i],end=i>=n,dt='';if(!end&&e[0]==='part')setMode('full');for(var j=0;j<=n;j++)dt+='<i'+(j===i?' class="on"':'')+'></i>';stage.classList.toggle('tuP',end);
+ tuEl.innerHTML=(end?'<svg viewBox="0 0 100 100"><path class="ck" d="M22 52l20 20 38-44"/></svg><b>이제 마음껏 둘러보세요</b><span>'+(window.innerWidth<=900?'아래':'오른쪽')+' 「내 사양」에서 층수·크기·문을 바꾸면 리프트가 바로 바뀝니다.</span>':'<em>'+(i+1)+' / '+n+'</em><svg viewBox="0 0 100 100">'+e[4]+'</svg><b>'+e[2]+'</b><span>'+e[3]+'</span>')
+  +'<div class="ds">'+dt+'</div><div class="bt">'+(end?'<button class="p" id="tuN">시작하기</button>':'<button id="tuX">그만 보기</button><button id="tuN">다음</button>')+'</div>';
+ tuEl.className='tut on';$('tuN').addEventListener('click',tuNext);if(!end)$('tuX').addEventListener('click',function(){tuEnd();});}
+// 한 만큼 쌓여 충분하면 「좋습니다」를 잠깐 보이고 다음으로
+function tuDo(k,a){if(!TU||TU.ok||TU.i>=TU.L.length||TU.L[TU.i][0]!==k)return;TU.s+=a;tuEl.classList.add('dim');if(TU.s<TU.L[TU.i][1])return;tuEl.classList.add('done');tuEl.querySelector('b').textContent='좋습니다!';TU.ok=setTimeout(function(){if(TU)tuNext();},k==='part'?2600:900);}
+$('hp').addEventListener('click',tuStart);
+function setEx(on,withPins){if(on)U3('ex');if(on&&withPins)U3('safe');stopDM(false);ex=on;stage.classList.toggle('ex',on);hideMenu();tipEl.style.display='none';if(!on){if(MN.on)setMan(false);mode='auto';focus=-1;zoomK=1;pinsOn=false;setMesh(false);}else if(withPins)pinsOn=true;resize();syncUI();if(on)tuFirst();else tuEnd(true);}
 document.getElementById('go').addEventListener('click',function(){setEx(true);});
 document.getElementById('cta2').addEventListener('click',function(){U3('safe');setPins(true);if(window.innerWidth<=900)$('side').scrollIntoView({behavior:'smooth',block:'start'});});
 document.getElementById('bk').addEventListener('click',function(){setEx(false);});
@@ -1353,11 +1377,13 @@ String(q.get('t')||'').split('.').forEach(function(k){if(SHK.indexOf(k)>=0)TCH[k
 var FROM=q.get('from')==='form'?readForm():null;
 if(q.get('ex')||FROM)ex=true,stage.classList.add('ex');
 $('wm').src=LOGO.src;
+setTool(tool);
 resize();build();setTheme(!/light=1/.test(location.search));syncSpec();syncUI();
 if(FROM){U3('ex');say(FROM.no.length?'3D로 똑같이 그릴 수 없는 것이 있습니다':'적으신 사양 '+FROM.n+'가지로 그렸습니다',FROM.no.length?FROM.no.join(', ')+' — 가장 가까운 모양으로 보여 드립니다. 양식에 적으신 값은 그대로 남습니다.':'안 적으신 것은 기본 모양입니다. 다 보신 뒤 「이 사양으로 견적 문의」를 누르면 양식으로 돌아갑니다.',FROM.no.length>0);
  if(window.innerWidth<=900)setTimeout(function(){cv.scrollIntoView({block:'center'});},60);}
+if(FROM)tuFirst();
 if(!(LOGO.complete&&LOGO.naturalWidth))LOGO.addEventListener('load',function(){rebuild();});   // 로고를 다 읽으면 표지·상자·조끼·간판에 찍음
-window.__state=function(){return {bon:D.bon?[D.bon.r.f,D.bon.wh,+D.bon.p.toFixed(2)]:null,mv:MN.mv,nc:stage.classList.contains('nc'),hand:G.hand,To:+G.To.toFixed(2),Tc:+G.Tc.toFixed(2),band:D.band,sp:D.wkS.root.visible,up:$('m-up').textContent,dn:$('m-dn').textContent,blk:BLK,demo:DM?DM.k:null,demoT:DM?+DM.t.toFixed(2):0,carY:+(D.car.position.y-SILL).toFixed(3),lims:D.lims.map(function(l){return [l.k,+l.v.toFixed(2),+l.y.toFixed(3)];}),slp:G.slp,tops:D.tops.map(function(t){return [+t.position.x.toFixed(3),+t.position.y.toFixed(3),+t.position.z.toFixed(3),+t.rotation.y.toFixed(3)];}),MH:G.MH,buf:[+D.buf.position.x.toFixed(3),+D.buf.position.y.toFixed(3),+D.buf.position.z.toFixed(3)],blkth:D.blk.map(function(b){return +b.g.rotation.y.toFixed(2);}),cf:+CF.toFixed(2),sills:D.sills,panel:{x:+D.panel.position.x.toFixed(3),z:+D.panel.position.z.toFixed(3),ry:+D.panel.rotation.y.toFixed(3)},ms:G.ms.map(function(M){return [+M.x.toFixed(3),+M.z.toFixed(3),+M.ry.toFixed(2)];}),hx:+G.hx.toFixed(3),cX:+G.cX.toFixed(3),cZ:+G.cZ.toFixed(3),df:D.doors.map(function(r){return r.f+':'+Math.round(r.face.ry*57.3);}),lim:D.doors[0].lim,door:P.door,cdoor:P.cdoor,cd:G.cd,hz:G.hz,HH:G.HH,zoomK:zoomK,mode:mode,th:des.th,ph:des.ph,r:des.r,tx:des.tx,ty:des.ty,tz:des.tz,unit:{x:+D.unit.position.x.toFixed(2),z:+D.unit.position.z.toFixed(2)},mw:G.mw,cg:G.cg,
+window.__state=function(){return {stepGap:D.stepGap,tut:TU?TU.i:-1,bon:D.bon?[D.bon.r.f,D.bon.wh,+D.bon.p.toFixed(2)]:null,mv:MN.mv,nc:stage.classList.contains('nc'),hand:G.hand,To:+G.To.toFixed(2),Tc:+G.Tc.toFixed(2),band:D.band,sp:D.wkS.root.visible,up:$('m-up').textContent,dn:$('m-dn').textContent,blk:BLK,demo:DM?DM.k:null,demoT:DM?+DM.t.toFixed(2):0,carY:+(D.car.position.y-SILL).toFixed(3),lims:D.lims.map(function(l){return [l.k,+l.v.toFixed(2),+l.y.toFixed(3)];}),slp:G.slp,tops:D.tops.map(function(t){return [+t.position.x.toFixed(3),+t.position.y.toFixed(3),+t.position.z.toFixed(3),+t.rotation.y.toFixed(3)];}),MH:G.MH,buf:[+D.buf.position.x.toFixed(3),+D.buf.position.y.toFixed(3),+D.buf.position.z.toFixed(3)],blkth:D.blk.map(function(b){return +b.g.rotation.y.toFixed(2);}),cf:+CF.toFixed(2),sills:D.sills,panel:{x:+D.panel.position.x.toFixed(3),z:+D.panel.position.z.toFixed(3),ry:+D.panel.rotation.y.toFixed(3)},ms:G.ms.map(function(M){return [+M.x.toFixed(3),+M.z.toFixed(3),+M.ry.toFixed(2)];}),hx:+G.hx.toFixed(3),cX:+G.cX.toFixed(3),cZ:+G.cZ.toFixed(3),df:D.doors.map(function(r){return r.f+':'+Math.round(r.face.ry*57.3);}),lim:D.doors[0].lim,door:P.door,cdoor:P.cdoor,cd:G.cd,hz:G.hz,HH:G.HH,zoomK:zoomK,mode:mode,th:des.th,ph:des.ph,r:des.r,tx:des.tx,ty:des.ty,tz:des.tz,unit:{x:+D.unit.position.x.toFixed(2),z:+D.unit.position.z.toFixed(2)},mw:G.mw,cg:G.cg,
  W:P.W,D:P.D,CH:P.CH,ST:total(),N:G.N,FY:G.FY.map(function(y){return +y.toFixed(3);}),FS:G.FS,sv:G.sv,tf:G.tf,gaps:P.gaps.slice(),place:G.place,hole:G.hole,plc:D.plc,kind:G.kind,sdoor:D.doors.map(function(r){return r.f;}),pit:P.pit,PIT:G.PIT,sill:SILL,dir:P.dir,one:G.one,cap:P.cap,stops:P.stops,fit:G.fit,tool:tool,rate:rate,paused:paused,T:+T.toFixed(2),TOT:+TOT.toFixed(1),name:phEl.textContent,
  man:MN.on,mcar:+(MN.y/G.ST).toFixed(3),my:+MN.y.toFixed(3),mfl:flAt(),md:MN.d.concat(MN.s),mes:MN.es,mover:MN.over,wk:WK.map(function(w){return {on:w.on?1:0,shake:w.shake>0?1:0,wave:w.wave>0?1:0};}),doors:D.doors.length,cdr:D.cdr.length,logo:!!(LOGO.complete&&LOGO.naturalWidth),
  lat:D.doors[0].leaves&&D.doors[0].leaves[1].lat?+D.doors[0].leaves[1].lat.rotation.z.toFixed(2):null};};
