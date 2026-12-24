@@ -12,7 +12,7 @@
 <meta property="og:description" content="도어 종류·크기·운행 높이를 바꿔 가며 돌려 보세요.">
 <meta property="og:image" content="https://gslift.kr/assets/img/og.jpg">
 <link rel="icon" href="/favicon.png">
-<link rel="stylesheet" href="/assets/lift3d.css?v=dbab3ced">
+<link rel="stylesheet" href="/assets/lift3d.css?v=947bc74a">
 </head>
 <body>
 <div class="nav"><a href="/" aria-label="거산리프트 홈"><img class="logo" id="lg" alt="GSLIFT 거산리프트" width="480" height="187" src="/assets/img/logo-3d.png"></a>
@@ -40,20 +40,22 @@
    <div class="hint glass" id="help"><b>조작법</b><span class="pc"><i>왼쪽 버튼 끌기</i> 이동</span><span class="pc"><i>휠 누른 채 끌기</i> 돌리기</span><span class="pc"><i>휠 굴리기</i> 확대·축소</span><span class="pc"><i>두 번 누르기</i> 가까이</span><span class="pc"><i>부품에 오른쪽 클릭</i> 움직임 보기</span><span class="tc"><i>한 손가락</i> 이동</span><span class="tc"><i>두 손가락 밀기</i> 돌리기</span><span class="tc"><i>두 손가락 벌리기</i> 확대</span><span class="tc"><i>부품 길게 누르기</i> 움직임 보기</span></div></div>
   <div class="msg" id="msg"><b></b><span></span></div>
   <div class="tip" id="tip"></div><div class="menu glass" id="menu"></div>
-  <aside class="side glass x2" id="side">
+  <aside class="side glass" id="side">
    <div class="tabs"><button class="on" data-tab="spec">내 사양</button><button data-tab="safe">안전검사 12항목</button></div>
    <div class="pane on" id="pn-spec">
-    <div class="f"><div class="lbl">전체 정지 층수</div><select id="s-stops" aria-label="전체 정지 층수"><option value="">모름 / 상담 후 결정</option><option selected>2개 층</option><option>3개 층</option><option>4개 층</option><option>5개 층</option><option>6개 층</option><option>7개 층</option><option>8개 층 이상</option></select><p class="fn" id="n-stops"></p></div>
-    <div class="f"><div class="lbl">적재하중</div><div class="chips" id="s-load"><button data-v="500kg">500kg</button><button data-v="1톤">1톤</button><button data-v="2톤">2톤</button><button data-v="3톤">3톤</button><button data-v="4톤">4톤</button><button data-v="5톤 이상">5톤 이상</button></div><p class="fn" id="n-load"></p></div>
-    <div class="f"><div class="lbl">출입방향</div><div class="chips" id="s-dir"><button data-v="I">일방향</button><button data-v="T">양방향(관통)</button><button data-v="Z">Z방향</button><button data-v="L">직관통형</button></div><p class="fn" id="n-dir"></p></div>
-    <div class="f"><div class="lbl">운행 높이 (행정거리)<output id="ho">4 m</output></div><label class="mmin"><input id="s-travel" type="text" inputmode="numeric" maxlength="7" value="4,000" aria-label="운행 높이 전체(mm)"><span>mm</span></label><input id="hr" type="range" min="2.5" max="9" step="0.1" value="4" aria-label="운행 높이 막대"><div class="lbl sub" id="gapL" hidden>층별 높이 (mm)</div><div class="gaps" id="gaps" hidden></div><p class="fn">맨 아래층 바닥에서 맨 위층 바닥까지의 높이입니다.</p><p class="fn" id="n-travel"></p></div>
-    <div class="f"><div class="lbl">실내 / 외부</div><div class="chips" id="s-place"><button data-v="건물 실내">건물 실내</button><button data-v="건물 외부">건물 외부</button></div><p class="fn" id="n-place"></p></div>
-    <div class="f"><div class="lbl">윗층 바닥 구멍(천공)</div><select id="s-hole" aria-label="윗층 바닥 구멍"><option value="">모름 / 상담 후 결정</option><option>이미 뚫려 있음</option><option>아직 안 뚫음 (뚫어야 함)</option><option>공사 중</option></select><p class="fn" id="n-hole"></p></div>
-    <div class="f"><div class="lbl">바닥 피트(구덩이)</div><div class="chips" id="s-pit"><button data-v="0">없음 · 슬로프</button><button data-v="1">있음 · 바닥 평평</button></div><select id="s-pitst" aria-label="피트 공사 상태" hidden style="margin-top:6px"><option>아직 없음 (파야 함)</option><option>이미 파 놓음</option><option>공사 중</option></select><p class="fn" id="n-pit"></p></div>
-    <div class="f"><div class="lbl">주로 싣는 물건</div><input id="s-cargo" type="text" placeholder="주로 싣는 물건" aria-label="주로 싣는 물건"><p class="fn" id="n-cargo"></p></div>
-    <div class="f"><div class="lbl">카 내부 크기 (mm)</div><div class="whd"><label>가로 W<input id="s-w" type="number" min="1000" max="3000" step="1" value="1500"></label><label>깊이 D<input id="s-d" type="number" min="1000" max="3400" step="1" value="1500"></label><label>높이 H<input id="s-h" type="number" min="1800" max="2800" step="1" value="2000"></label></div></div>
+    <h5 class="gh">모양</h5>
     <div class="f"><div class="lbl">외부 도어</div><div class="chips dkb"><button data-k="mesh">양개도어</button><button data-k="shutter">셔터</button><button data-k="semi2">자동도어</button><button data-k="hard">강화도어</button></div></div>
     <div class="f"><div class="lbl">카 문</div><div class="chips ckb"><button data-k="swing">양개도어</button><button data-k="shutter">셔터</button><button data-k="semi2">자동도어</button><button data-k="rod">봉셔터</button></div></div>
+    <div class="f"><div class="lbl">실내 / 외부</div><div class="chips" id="s-place"><button data-v="건물 실내">건물 실내</button><button data-v="건물 외부">건물 외부</button></div><p class="fn" id="n-place"></p></div>
+    <div class="f"><div class="lbl">바닥 피트(구덩이)</div><div class="chips" id="s-pit"><button data-v="0">없음 · 슬로프</button><button data-v="1">있음 · 바닥 평평</button></div><select id="s-pitst" aria-label="피트 공사 상태" hidden style="margin-top:6px"><option>아직 없음 (파야 함)</option><option>이미 파 놓음</option><option>공사 중</option></select><p class="fn" id="n-pit"></p></div>
+    <div class="f"><div class="lbl">출입방향</div><div class="chips" id="s-dir"><button data-v="I">일방향</button><button data-v="T">양방향(관통)</button><button data-v="Z">Z방향</button><button data-v="L">직관통형</button></div><p class="fn" id="n-dir"></p></div>
+    <h5 class="gh">크기 · 무게</h5>
+    <div class="f"><div class="lbl">전체 정지 층수</div><select id="s-stops" aria-label="전체 정지 층수"><option value="">모름 / 상담 후 결정</option><option selected>2개 층</option><option>3개 층</option><option>4개 층</option><option>5개 층</option><option>6개 층</option><option>7개 층</option><option>8개 층 이상</option></select><p class="fn" id="n-stops"></p></div>
+    <div class="f"><div class="lbl">운행 높이 (행정거리)<output id="ho">4 m</output></div><label class="mmin"><input id="s-travel" type="text" inputmode="numeric" maxlength="7" value="4,000" aria-label="운행 높이 전체(mm)"><span>mm</span></label><input id="hr" type="range" min="2.5" max="9" step="0.1" value="4" aria-label="운행 높이 막대"><div class="lbl sub" id="gapL" hidden>층별 높이 (mm)</div><div class="gaps" id="gaps" hidden></div><p class="fn">맨 아래층 바닥에서 맨 위층 바닥까지의 높이입니다.</p><p class="fn" id="n-travel"></p></div>
+    <div class="f"><div class="lbl">적재하중</div><div class="chips" id="s-load"><button data-v="500kg">500kg</button><button data-v="1톤">1톤</button><button data-v="2톤">2톤</button><button data-v="3톤">3톤</button><button data-v="4톤">4톤</button><button data-v="5톤 이상">5톤 이상</button></div><p class="fn" id="n-load"></p></div>
+    <div class="f"><div class="lbl">카 내부 크기 (mm)</div><div class="whd"><label>가로 W<input id="s-w" type="number" min="1000" max="3000" step="1" value="1500"></label><label>깊이 D<input id="s-d" type="number" min="1000" max="3400" step="1" value="1500"></label><label>높이 H<input id="s-h" type="number" min="1800" max="2800" step="1" value="2000"></label></div></div>
+    <div class="f"><div class="lbl">주로 싣는 물건</div><input id="s-cargo" type="text" placeholder="주로 싣는 물건" aria-label="주로 싣는 물건"><p class="fn" id="n-cargo"></p></div>
+    <div class="f"><div class="lbl">윗층 바닥 구멍(천공)</div><select id="s-hole" aria-label="윗층 바닥 구멍"><option value="">모름 / 상담 후 결정</option><option>이미 뚫려 있음</option><option>아직 안 뚫음 (뚫어야 함)</option><option>공사 중</option></select><p class="fn" id="n-hole"></p></div>
     <div class="acts"><button class="p" id="ask">이 사양으로 견적 문의</button><button class="g" id="share">링크 공유</button></div>
    </div>
    <div class="pane" id="pn-safe"><ul class="safe" id="safe"></ul></div>
@@ -67,13 +69,11 @@
   <div class="dock">
    <div class="grp glass tr" id="tr"><button id="tprev">이전 단계</button><button id="pp">일시정지</button><button id="tnext">다음 단계</button><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="재생 위치"><span class="sep"></span><span class="spw"><span class="lb">빠르기</span><span id="spd"><button class="on" data-r="1">1배</button><button data-r="2">2배</button><button data-r="4">4배</button></span></span></div>
    <div class="nt" id="nt"><span></span></div>
-   <div class="grp glass x1 dkb" id="dk"><span class="lb">외부 도어</span><button data-k="mesh">양개도어</button><button data-k="shutter">셔터</button><button data-k="semi2">자동도어</button><button data-k="hard">강화도어</button></div>
-   <div class="grp glass x1 ckb" id="ck"><span class="lb">카 문</span><button data-k="swing">양개도어</button><button data-k="shutter">셔터</button><button data-k="semi2">자동도어</button><button data-k="rod">봉셔터</button></div>
    <div class="grp glass x1 vwb" id="vw"><span class="lb">시점</span><button class="on" data-v="auto">자동</button><button data-v="full">전체</button><button data-v="f1">1층 문</button><button data-v="f2">2층 문</button></div>
    <div class="grp glass" id="sc"><span class="lb">장면</span><button data-s="open">문 열림</button><button data-s="load">싣기</button><button data-s="up">올라감</button><button data-s="unload">내리기</button><button data-s="tidy">정리</button><button data-s="down">내려보내기</button></div>
-   <div class="grp glass x2"><button class="y" id="tp">안전 12항목</button><button id="tm">안전망 숨기기</button></div>
+   <div class="grp glass"><button class="y" id="tp">안전 12항목</button><button id="tm">안전망 숨기기</button></div>
    <div class="grp glass x2"><button id="zo" aria-label="멀리">－</button><button id="zi" aria-label="가까이">＋</button><button id="th">밝게</button></div>
-   <div class="grp glass x2"><button class="y" id="man">직접 운전</button></div>
+   <div class="grp glass"><button class="y" id="man">직접 운전</button></div>
   </div>
  </div>
 </section>
@@ -82,6 +82,6 @@
 
 <script src="/assets/track.js?v=c8c03332" defer></script>
 <script src="/assets/three-r128.min.js?v=7a7802bf"></script>
-<script src="/assets/lift3d.js?v=59669386"></script>
+<script src="/assets/lift3d.js?v=7257fa3d"></script>
 </body>
 </html>

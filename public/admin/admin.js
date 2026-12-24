@@ -1045,7 +1045,7 @@
   /* ---- 3D로 보기: 몇 번 봤고 무엇을 써 봤나 (2026-12-23) ---- */
   var d3 = { days: 30, data: null, all: false };
   function load3d() {
-    api('/api/admin/stats3d?days=' + d3.days).then(function (d) { d3.data = d; draw3d(); });
+    api('/api/admin/stats3d?days=' + d3.days).then(function (d) { d3.data = d; if (d3.days === 30) { $('#d3Seen').textContent = d.seen; $('#d3Sub').textContent = '문의까지 ' + d.inq + '건 · 자세히 ↓'; } draw3d(); });
   }
   function draw3d() {
     var d = d3.data || {}, box = $('#d3Body');
@@ -1229,6 +1229,9 @@
   });
 
   function dNewGo() { openTab('inq'); filter = 'new'; $$('#filters button').forEach(function (x) { x.classList.toggle('on', x.dataset.f === 'new'); }); renderInquiries(); }
+  function d3Go() { $('#d3Panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  $('#d3Box').addEventListener('click', d3Go);
+  $('#d3Box').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d3Go(); } });
   $('#dNewBox').addEventListener('click', dNewGo);
   $('#dNewBox').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dNewGo(); } });
 

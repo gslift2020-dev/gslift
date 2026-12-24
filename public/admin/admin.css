@@ -460,7 +460,6 @@ article.inq .erp.ok{font-size:var(--fs-sm);color:var(--green);background:var(--g
   .panel{padding:var(--s3)}
   .dash-2,.dash-3,.staff-grid,.row2,.grid2{grid-template-columns:minmax(0,1fr)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
-  .kpi.warn{grid-column:1/-1}
   .kpi b{font-size:22px}
   .search{flex:1 1 100%}
   .bar>.filters{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
