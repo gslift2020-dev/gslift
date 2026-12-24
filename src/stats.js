@@ -273,7 +273,7 @@ export const D3 = {
   ex: '직접 돌려 보기 들어감', rot: '돌리기', zoom: '확대·축소', pan: '이동', view: '시점 바꾸기',
   stops: '정지 층수', load: '적재하중', dir: '출입방향', travel: '운행 높이', size: '카 크기', outDoor: '외부 도어', inDoor: '카 문', place: '실내 / 외부', hole: '바닥 구멍', pit: '바닥 피트', cargo: '싣는 물건',
   play: '장면·재생', rc: '부품 움직임 보기', man: '직접 운전', safe: '안전검사 12항목', mesh: '안전망 숨기기', theme: '밝게·어둡게', mv: '모터·제어반·사람 옮기기', share: '링크 공유', ask: '견적 문의 창 열기', form: '견적 양식으로 감',
-  inHero: '첫 화면 사진 위', inMenu: '위 메뉴', inProd: '제품소개', inForm: '견적 문의 옆', inBar: '휴대폰 아래 막대',
+  inHero: '첫 화면 사진 위', inMenu: '위 메뉴', inProd: '제품소개', inForm: '견적 문의 옆', inCheck: '적은 사양 확인', inBar: '휴대폰 아래 막대',
 };
 function used3d(v) {
   const o = parse3d(String(v || '').slice(0, 400));

@@ -672,13 +672,29 @@
     });
     // 양식 옆 「3D로 보면서 고르세요」: 3D에 다녀와도 적어 둔 글이 남게 이 탭 안에만 잠깐 적어 둠(돌아와 채우면 바로 지움, 사진은 담지 못함)
     var KEEP = ['company', 'name', 'phone', 'email', 'product', 'loc', 'message', 'load', 'stops', 'travel', 'place', 'hole', 'pit', 'outDoor', 'inDoor', 'cargo', 'w', 'd', 'h'];
-    var to3d = $('#f3d');
-    if (to3d) to3d.addEventListener('click', function () {
+    // 적은 사양을 3D로 확인해 보기(과장 12-24): 고른 칸만 이 탭 안에 적어 두고 3D가 읽어 그대로 그림. 이름·연락처는 넘기지 않음, 서버·DB 와 무관
+    var SPEC3 = [['stops', '층수'], ['load', '하중'], ['dir', '출입방향'], ['travel', '높이'], ['place', '실내/외부'], ['hole', '바닥 구멍'], ['pit', '피트'], ['outDoor', '외부 도어'], ['inDoor', '카 문'], ['cargo', '싣는 물건'], ['w', '카 크기'], ['d', '카 크기'], ['h', '카 크기']];
+    var f3c = $('#f3c');
+    function spec3() {
+      var o = {}; SPEC3.forEach(function (x) { var e = form.elements[x[0]], v = x[0] === 'dir' ? (($('.dir-opt input:checked', form) || {}).value || '') : e ? e.value.trim() : ''; if (v) o[x[0]] = v; });
+      return o;
+    }
+    function sync3c() {
+      if (!f3c) return; var o = spec3(), L = [];
+      SPEC3.forEach(function (x) { if (o[x[0]] && L.indexOf(x[1]) < 0) L.push(x[1]); });
+      f3c.hidden = !L.length || form.elements.product.value.indexOf('화물용') !== 0;
+      $('#f3cT').textContent = '고르신 ' + L.length + '가지대로 그려 드립니다. 적으신 내용은 그대로 남습니다.';
+    }
+    form.addEventListener('input', sync3c); form.addEventListener('change', sync3c);
+    function go3d() {
+      var s = spec3(); try { if (Object.keys(s).length) sessionStorage.setItem('gs_to3d', JSON.stringify(s)); else sessionStorage.removeItem('gs_to3d'); } catch (e) {}
+      if (this.id === 'f3d') this.setAttribute('href', Object.keys(s).length ? '/3d/?from=form' : '/3d/');
       var o = {}; KEEP.forEach(function (k) { if (form.elements[k] && form.elements[k].value) o[k] = form.elements[k].value; });
       var dr = $('.dir-opt input:checked', form); if (dr) o.dir = dr.value;
       if (form.elements.agree.checked) o.agree = 1; if (shots.length) o.shots = shots.length;
       try { sessionStorage.setItem('gs_form', JSON.stringify(o)); } catch (e) {}
-    });
+    }
+    [$('#f3d'), f3c].forEach(function (a) { if (a) a.addEventListener('click', go3d); });
     (function () {
       var o = null; try { o = JSON.parse(sessionStorage.getItem('gs_form') || 'null'); sessionStorage.removeItem('gs_form'); } catch (e) {}
       if (!o || typeof o !== 'object') return;
@@ -710,6 +726,7 @@
       if (st && sm && st.getAttribute('aria-expanded') !== 'true') st.click(); // 접혀 있던 「자세히 적기」를 펼침(휴대폰)
       var note3d = $('#from3d'); if (note3d) note3d.hidden = false;
     })();
+    sync3c();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var f = form.elements;
