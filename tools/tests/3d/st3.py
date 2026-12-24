@@ -20,7 +20,7 @@ with sync_playwright() as p:
     def f1(pg):
         pg.goto(B+'/'); pg.wait_for_timeout(400); pg.click('a.s3d'); pg.wait_for_url('**/3d/'); pg.wait_for_timeout(500); pg.click('#go'); pg.wait_for_timeout(200)
         pg.click('#s-dir button[data-v="I"]'); pg.click('.side .dkb button[data-k="shutter"]'); pg.click('#man'); pg.wait_for_timeout(200)
-        pg.mouse.move(420,500); pg.mouse.down(button='middle'); pg.mouse.move(520,500,steps=5); pg.mouse.up(button='middle'); pg.wait_for_timeout(500)
+        pg.mouse.move(560,230); pg.mouse.down(button='left'); pg.mouse.move(660,230,steps=5); pg.mouse.up(button='left'); pg.wait_for_timeout(500)
     n1=visit({'width':1280,'height':760},f1); ok('방문 신호 3번(첫 화면·3D·떠날 때)',len(n1)==3,len(n1))
     s=st(); u={x['k']:x for x in s['uses']}; ok('3D 본 방문 1 · 돌려 봄 1',s['seen']==1 and s['ex']==1 and s['visits']==1,s); ok('쓴 기능: 출입방향·외부 도어·직접 운전·돌리기',all(k in u for k in('dir','outDoor','man','rot')),list(u)); ok('자리: 첫 화면',s['spots'] and s['spots'][0]['k']=='inHero',s['spots'])
     # 2) 3D 안 본 방문

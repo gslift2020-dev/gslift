@@ -21,11 +21,11 @@ with sync_playwright() as p:
     op('&dir=T'); ok('1 양방향: 1층 앞·뒤 두 문 + 2층 뒤',sorted(S()['df'])==['0:0','0:180','1:180'],S()['df'])
     op('&dir=L'); s=S(); ok('2 직관통형: 1층 앞 · 2층 왼쪽',s['df']==['0:0','1:-90'],s['df']); m=s['ms']; ok('2 마스터가 뒤·오른쪽에 ㄱ 자',m[0][1]<-.8 and abs(m[0][2]-1.57)<.01 and m[1][0]>.8 and m[1][2]==0,m)
     op('&dir=Z'); s=S(); ok('Z방향은 마주 보는 그대로',s['df']==['0:0','1:180'] and s['ms'][0][0]==-s['ms'][1][0],s['ms'])
-    # 3 휠 누르고 끌기 = 돌리기, 우클릭 끌기는 안 돌아감, 우클릭 = 메뉴
-    s0=S(); pg.mouse.move(500,330); pg.mouse.down(button='middle'); pg.mouse.move(600,360,steps=5); pg.mouse.up(button='middle'); s1=S(); ok('3 휠 누른 채 끌기 → 돌아감',abs(s1['th']-s0['th'])>.2,(s0['th'],s1['th']))
+    # 3 왼쪽 끌기 = 돌리기(12-24), 우클릭 끌기는 안 돌아감, 우클릭 = 메뉴
+    s0=S(); pg.mouse.move(500,330); pg.mouse.down(button='left'); pg.mouse.move(600,360,steps=5); pg.mouse.up(button='left'); s1=S(); ok('3 왼쪽 끌기 → 돌아감',abs(s1['th']-s0['th'])>.2,(s0['th'],s1['th']))
     pg.mouse.down(button='right'); pg.mouse.move(700,330,steps=5); pg.mouse.up(button='right'); s2=S(); ok('3 우클릭 끌기 → 안 움직임',s2['th']==s1['th'] and s2['tx']==s1['tx'])
     u=pg.evaluate("window.__proj('panel')"); pg.mouse.click(u['x'],u['y'],button='right'); ok('3 부품에 우클릭 → 메뉴 대신 움직임',not pg.is_visible('#menu')); pg.evaluate("window.__shot(3,{mode:'auto'})"); pg.evaluate("window.__shot(3,{th:-.5,ph:1.1,r:9,tx:0,ty:1,tz:4})"); a=[q for q in (pg.evaluate('window.__proj([%f,0,%f])'%(X,Z)) for X in (-3,-2,2.2,3) for Z in (2,3,4,5)) if 100<q['x']<900 and 250<q['y']<640 and pg.evaluate('([x,y])=>window.__pick(x,y)',[q['x'],q['y']]) is None][0]; pg.mouse.click(a['x'],a['y'],button='right'); ok('3 빈 바닥 우클릭 → 메뉴',pg.is_visible('#menu'),a); pg.keyboard.press('Escape'); s2=S()
-    pg.mouse.move(520,300); pg.mouse.down(); pg.mouse.move(560,300,steps=4); pg.mouse.up(); s3=S(); ok('3 왼쪽 끌기 → 이동',s3['th']==s2['th'] and (s3['tx']!=s2['tx'] or s3['tz']!=s2['tz']))
+    pg.mouse.move(520,300); pg.mouse.down(button='middle'); pg.mouse.move(560,300,steps=4); pg.mouse.up(button='middle'); s3=S(); ok('3 휠 누른 채 끌기 → 이동',s3['th']==s2['th'] and (s3['tx']!=s2['tx'] or s3['tz']!=s2['tz']))
     ok('3 조작법 글','휠 누른 채 끌기' in pg.inner_text('#help') and '우클릭 끌기' not in pg.inner_text('body'))
     # 4 실턱 · 반짝임
     op('&dir=Z&pit=1&w=1.5'); s=S()['sills']; ok('4 피트 있음: 1·2층 실턱 폭 카박스 바깥+100 · 300 · 15 띄움',[(q['f'],round(q['w'],3),q['d'],q['gap']) for q in s]==[(0,1.7,.3,.015),(1,1.7,.3,.015)],s)
